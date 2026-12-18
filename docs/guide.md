@@ -35,7 +35,9 @@ Open **Apps** to move an active app to another channel. **Auto** uses folders an
 
 ## Volume and mute
 
-If several apps on one channel have different volumes, **Mixer** shows the highest. Moving the slider sets them to the same level. The bars beside a slider show audio activity. New sessions are detected about once per second. A level you set before playback starts applies when the session appears, as long as the configuration is unchanged.
+If several apps on one channel have different volumes, **Mixer** shows the highest. Moving the slider sets them to the same level. The bars beside a slider show audio activity. The two meters at the top of **Deck** mirror the SC3 LEDs with K5, K6 or K7. On K6 and K7, click a segment to [change the layout](lighting.md#top-meters). On K7, use [Output signal](lighting.md#output-signal-on-k7) below the deck to select the built-in reading, the highest peak across all four channels or a single channel. The bars under each app show its own Windows signal.
+
+**New app sessions follow the assigned physical fader.** SC3 Mixer checks for new sessions about once a second. If it has two recent matching positions, it applies the fader level once, capped by the channel limit. This can raise the volume. The app may start playing at its previous Windows level before detection. Without a reliable physical position the last requested software level applies if available. Mute, Windows master volume and jack levels are separate. A manual volume change after detection lasts until the next fader move or another explicit command.
 
 **Windows master volume** controls the default playback device, including system sounds. Select **What to control** → **Windows master volume** in a channel's settings and save. Each profile can assign this to one channel. Moving it to another channel restores the previous channel's apps. When you switch devices, the mixer reads the new device's own volume.
 
@@ -96,9 +98,10 @@ See [K3 buttons and effects](k3.md#buttons-and-effects) for ELECTRIC, CHANGE VOI
 
 ## Language, themes and startup
 
-- In **Settings**, choose a language and click **Save**. Automatic selection follows Windows on each launch and falls back to English. Profile, channel and macro names remain as you entered them.
+- In [**Settings → General**](settings-en.png), choose a language and click **Save**. Automatic selection follows Windows on each launch and falls back to English. Profile, channel and macro names remain as you entered them.
 - Preview **Graphite**, **Midnight** or **Light**. Save to apply the theme to all profiles or cancel to restore the previous one.
+- Turn off **Animate lights** at the bottom of **Deck** to freeze the on-screen button colors. This choice is also available under **Settings → General**. It applies to every profile. Mute indicators, all audio meters, the lighting editor and the physical SC3 continue working as usual.
 - Under **Startup and closing**, **Start with Windows** launches the mixer in the tray at sign-in. If you move the executable, open it from its new folder and enable startup again.
 - **Minimize to tray on close** keeps the mixer running when you close the main window. Double-click the tray icon to restore the window. To quit, right-click the icon and choose **Exit**. Both startup options are off by default.
 
-Settings are stored in `%LOCALAPPDATA%\Sc3Mixer`. To back up profiles, exit the mixer and copy `profile.json`. Remove private paths and device identifiers before sharing diagnostic information.
+Settings are stored in `%LOCALAPPDATA%\Sc3Mixer`. Use **Settings → Transfer → Export** to save a copy of all profiles and preferences. You can also import an older `profile.json` to restore profiles alone. Manage [app updates](updates.md) under **Settings → Updates**. Remove private paths and device identifiers before sharing diagnostic information.

@@ -11,6 +11,30 @@ FX = (0x75, 0x76, 0x78, 0x79, 0x7b, 0x7a)
 POWER_TAG = 0xd548
 
 
+def emit_overlay(c, transfer, *, bottom_only=False):
+    c.label("overlay")
+    c.add(gp("lb",0,TTL))
+    c.cond(0xc000,"send")
+    c.add(gp("lb",4,DISPLAY),small_imm(5,21))
+    # WHITE touches only r0..r3. Each subsequent lamp is 3 bytes earlier.
+    c.label("lamp")
+    c.add(0x9624)
+    c.cond(0xc000,"skip")
+    c.add(0x8005)
+    c.jump(WHITE,True)
+    c.label("skip")
+    c.add(0x9281,0x8ea3)
+    if bottom_only:
+        # Stop after offsets 21, 18, 15, 12, regardless of high status bits.
+        # K4 uses bit 7 for zone mode. Iterating to bit 7 whitens CUSTOM B.
+        c.cond(0x5a580900,"lamp")              # bnec r5,9,lamp
+    else:
+        c.cond(0xcc00,"lamp")                  # original K3 layout
+    c.label("send")
+    c.add(transfer)
+    c.jump(0x2f002)
+
+
 def validate(data):
     inspect(data)
     require(data[AUX-2:AUX] == b"\xdd\x9e" and hashlib.sha256(data[AUX:LIMIT]).hexdigest()
@@ -88,22 +112,7 @@ def build_panel(data):
     c.cond(0xe900,"store")                    # bnezs8 (r15)
     c.cond(0xd500,"reply")
     emit_key(c)
-    c.label("overlay")
-    c.add(gp("lb",0,TTL))
-    c.cond(0xc000,"send")
-    c.add(gp("lb",4,DISPLAY),small_imm(5,21))
-    # WHITE touches only r0..r3. Each subsequent lamp is 3 bytes earlier.
-    c.label("lamp")
-    c.add(0x9624)
-    c.cond(0xc000,"skip")
-    c.add(0x8005)
-    c.jump(WHITE,True)
-    c.label("skip")
-    c.add(0x9281,0x8ea3)
-    c.cond(0xcc00,"lamp")
-    c.label("send")
-    c.add(data[0x2effe:0x2f002])
-    c.jump(0x2f002)
+    emit_overlay(c, data[0x2effe:0x2f002])
     require(c.pc <= LIMIT, f"serial length {c.pc:x}")
 
     fc = Code(0x1ec8a)

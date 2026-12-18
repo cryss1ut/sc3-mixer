@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private readonly Forms.NotifyIcon tray = new();
     private Reading last = Reading.Offline(Tr("FindingDevice"));
     private Snapshot? snapshot;
+    private readonly UpdateHistory usbHistory = new(), audioHistory = new();
     private bool paused;
     private bool closeToTray;
     private bool exitRequested;
@@ -27,19 +28,27 @@ public partial class MainWindow : Window
     {
         library = saved;
         InitializeComponent();
+        DeckLights.IsChecked = Appearance.LoadAnimation(Appearance.AnimationPath);
+        TitleBar.SizeChanged += (_, _) =>
+        {
+            ProfileGlyph.Visibility = TitleBar.ActualWidth < 1040 ? Visibility.Collapsed : Visibility.Visible;
+            BrandTitle.Visibility = TitleBar.ActualWidth < 1010 ? Visibility.Collapsed : Visibility.Visible;
+        };
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         hotkeys = new Hotkeys(this, pad => Trigger(pad, Tr("Keys")));
         mixer = new Mixer(Profile, s => Dispatcher.InvokeAsync(() => ShowSnapshot(s)),
             message => Dispatcher.InvokeAsync(() => AudioInfo.Text = message), static () => new AudioDevices(), () => snapshot);
         actionHost = new WindowsActionHost(mixer, () => Profile);
-        mixer.Meter = values => Dispatcher.InvokeAsync(() =>
+        mixer.Meter = (values, volume, outputPeak) => Dispatcher.InvokeAsync(() =>
         {
+            meterVolume = volume;
+            meterOutputPeak = outputPeak;
             for (int i = 0; i < 4; i++) cards[i].Meter(values[i]);
             ShowMeters(values);
         }, DispatcherPriority.Background);
-        IsVisibleChanged += (_, _) => mixer.MeterVisible = IsVisible && WindowState != WindowState.Minimized;
-        StateChanged += (_, _) => mixer.MeterVisible = IsVisible && WindowState != WindowState.Minimized;
+        IsVisibleChanged += (_, _) => MeterDemand();
+        StateChanged += (_, _) => MeterDemand();
         for (int i = 0; i < cards.Length; i++)
         {
             int index = i;
@@ -47,6 +56,7 @@ public partial class MainWindow : Window
                 state => mixer.SetMute(index, state));
             Cards.Children.Add(cards[i]);
         }
+        PrepareLighting();
         PrepareDeck();
         RenderProfile();
         if (firstRun) MixerTab.IsChecked = true;
@@ -85,12 +95,13 @@ public partial class MainWindow : Window
             Close();
         });
         tray.DoubleClick += (_, _) => Restore();
+        tray.BalloonTipClicked += (_, _) => Restore();
         tray.Visible = true;
         var token = stop.Token;
         _ = Task.Factory.StartNew(() => mixer.Run(token), token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         _ = Task.Factory.StartNew(() => HidMonitor.Run(
             r => Dispatcher.InvokeAsync(() => ShowReading(r), DispatcherPriority.Normal), token, CurrentIndicators,
-            TakeNative, () => holdMask),
+            TakeNative, () => holdMask, () => inspectingUsb, () => zoneFrame, () => meterMode, CurrentHostLevel, () => zoneRevision),
             token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
@@ -111,7 +122,20 @@ public partial class MainWindow : Window
 
     internal void ShowSnapshot(Snapshot s)
     {
+        audioHistory.Received(Environment.TickCount64);
+        if (snapshot?.OutputToken != s.OutputToken)
+        {
+            meterVolume = meterOutputPeak = 0;
+            int master = Array.FindIndex(Profile.Channels, c => c.Master);
+            if (master >= 0)
+            {
+                lightLevels = (int[])lightLevels.Clone();
+                lightLevels[master] = 0;
+                cards[master].Meter(0);
+            }
+        }
         snapshot = s;
+        ShowMeters(lightLevels);
         RefreshMasterMute();
         editor?.RefreshApps(s.Available, s.AutoApps, s.Locations);
         routing?.RefreshApps(s.Available, s.AutoApps, s.Locations);
@@ -121,27 +145,35 @@ public partial class MainWindow : Window
         ConsoleDeck.UpdatePositions(Profile, last, snapshot);
     }
 
-    private void RenderProfile()
+    private void RenderProfile(bool sameProfile = false)
     {
         ProfileName.Text = library.Selected;
         Profiles.ToolTip = Tr("ProfilesPrefix") + library.Selected;
         System.Windows.Automation.AutomationProperties.SetName(Profiles, Profiles.ToolTip.ToString());
         for (int i = 0; i < 4; ++i) cards[i].Present(Profile.Channels[i]);
         ResetDeck();
+        ResetLights(resume: !sameProfile);
+        ResetLightingPage(keepDraft: sameProfile);
         movement.Reset();
         DisplayStatus();
     }
 
     internal void ShowReading(Reading reading)
     {
+        if (reading.Link is Link.Stock or Link.Patched) usbHistory.Received(Environment.TickCount64);
         bool changed = reading.Link != last.Link || last.Message != reading.Message;
         bool switchMode = (reading.Extension is { Ticks: > 0 }) != (last.Extension is { Ticks: > 0 })
             || reading.Extension?.Version != last.Extension?.Version;
         bool levelsChanged = reading.Extension?.Jacks != last.Extension?.Jacks ||
             !reading.Slots.SequenceEqual(last.Slots);
+        if (switchMode || reading.Generation != last.Generation) zoneFrame = null;
         last = reading;
+        mixer.ObserveFaders(paused ? null : reading);
+        ConsoleDeck.Meter(reading.Extension?.Meters, reading.Extension?.Routing, reading.Extension?.HostLevel > 0);
+        if (LightingTab.IsChecked == true) lightingEditor?.Update(reading);
         UpdateNative(reading);
-        if (switchMode) SelectPad(selected);
+        AdvanceStock(reading);
+        if (switchMode) { SelectPad(selected); MeterDemand(); }
         if (changed) DisplayStatus();
         else if (levelsChanged) RefreshChannels();
         ReadButtons(reading);
@@ -173,6 +205,10 @@ public partial class MainWindow : Window
 
     private void Apply(Library next)
     {
+        bool sameProfile = next.Selected == library.Selected;
+        if (!sameProfile && lightingEditor?.HasDraft == true &&
+            MessageBox.Show(this, Tr("DiscardLightDraft"), Tr("Lighting"), MessageBoxButton.YesNo,
+                MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         try
         {
             next.Save(ProfileStore.FilePath);
@@ -182,8 +218,9 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             MessageBox.Show(this, ex.Message, Tr("ProfileSaveFailed"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
-        RenderProfile();
+        RenderProfile(sameProfile);
     }
 
     private bool Dialog(Window window, Action<Reading>? update = null)
@@ -218,24 +255,48 @@ public partial class MainWindow : Window
 
     private void OpenSettings(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(Profile, library.Selected, launch: LaunchOptions.Load());
-        if (!Dialog(dialog, dialog.Update)) return;
+        var dialog = new SettingsWindow(Profile, library.Selected, launch: LaunchOptions.Load(),
+            saved: library, hasLightDraft: lightingEditor?.HasDraft == true);
+        bool saved = Dialog(dialog, dialog.Update);
+        if (dialog.PendingUpdate != null) { ExitForUpdate(dialog.PendingUpdate); return; }
+        WatchUpdates();
+        if (!saved) return;
+        if (dialog.Restored is { } restored)
+        {
+            ActivateRestoredSettings(restored);
+            return;
+        }
         SetCloseBehavior(dialog.Launch.CloseToTray);
+        DeckLights.IsChecked = dialog.AnimateDeck;
         var next = dialog.Result;
         if (next != Profile) Apply(library.Update(next));
         if (dialog.ChosenLanguage != Preference) ChangeLanguage(dialog.ChosenLanguage);
+    }
+
+    internal void ActivateRestoredSettings(MixerSettings restored)
+    {
+        library = restored.Library;
+        restored.Palette.Apply();
+        if (restored.AnimateDeck is bool animate) DeckLights.IsChecked = animate;
+        SetCloseBehavior(restored.CloseToTray);
+        mixer.Configure(Profile);
+        // Even a profile with the same name can now have different actions and lights.
+        RenderProfile();
+        if (restored.Language != Preference) ChangeLanguage(restored.Language);
     }
 
     // Refresh labels without restarting the device monitor or replaying audio commands.
     internal void ChangeLanguage(string preference)
     {
         ApplyLanguage(preference);
+        ShowUpdate(available);
         if (tray.ContextMenuStrip is { } menu)
         {
             menu.Items[0].Text = Tr("OpenMixer");
             menu.Items[1].Text = Tr("Exit");
         }
         SetCloseBehavior(closeToTray);
+        ResetLightingPage(keepDraft: true);
         Profiles.ToolTip = Tr("ProfilesPrefix") + library.Selected;
         System.Windows.Automation.AutomationProperties.SetName(Profiles, Profiles.ToolTip.ToString());
         filling = true;
@@ -268,9 +329,22 @@ public partial class MainWindow : Window
         finally { routing = null; }
     }
 
+    private volatile bool inspectingUsb;
+
     private void Inspect(object sender, RoutedEventArgs e)
     {
         var dialog = new MonitorWindow();
-        Dialog(dialog, dialog.Update);
+        void Refresh()
+        {
+            long now = Environment.TickCount64;
+            dialog.Diagnostics(snapshot?.Output, usbHistory.Count(now), audioHistory.Count(now));
+        }
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        timer.Tick += (_, _) => Refresh();
+        Refresh();
+        timer.Start();
+        inspectingUsb = true;
+        try { Dialog(dialog, dialog.Update); }
+        finally { timer.Stop(); inspectingUsb = false; }
     }
 }

@@ -21,6 +21,7 @@ internal static class FaderChoiceChecks
             (string)rows[2].WithDevice.Content == "«Музыка» + наушники" &&
             rows.All(row => row.Details.Visibility == Visibility.Collapsed && row.Feedback.Visibility == Visibility.Collapsed),
             "plain channel and device choices without technical readouts in normal mode");
+        settings.DeckPage.IsChecked = true;
         render(settings, "settings-k3");
         settings.ShowLevels.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Verify(rows[2].Details.Visibility == Visibility.Visible && rows[2].Details.Text.Contains("24") &&
@@ -37,7 +38,8 @@ internal static class FaderChoiceChecks
         Verify(AutomationProperties.GetHelpText(phones.WithDevice).Contains("с 24 до 8") && phones.Feedback.Text.Contains("опусти"),
             "pickup after applying the change follows actual device feedback and shows direction");
         pickup.ShowLevels.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        pickup.Height = 1120;
+        pickup.DeckPage.IsChecked = true;
+        pickup.Height = 1000;
         render(pickup, "settings-levels");
         pickup.Update(released with { Slots = [15, 16, 5, 13] });
         Verify(phones.Feedback.Text.Contains("подними"), "pickup advises raising a lower physical fader");
@@ -61,9 +63,11 @@ internal static class FaderChoiceChecks
         Verify(moved.ShowLevels.Visibility == Visibility.Collapsed && moved.JackHint.Text.Contains("K3"),
             "disconnected state keeps choices editable without showing stale measurements");
 
-        var all = new SettingsWindow(profile with { HoldMask = 15 }, launch: new LaunchOptions(true, true));
+        var all = new SettingsWindow(profile with { HoldMask = 15 }, launch: new LaunchOptions(true, true)) { Height = 714 };
         all.Update(k3 with { Extension = k3.Extension with { Jacks = k3.Extension.Jacks with { Held = 15 } } });
+        all.DeckPage.IsChecked = true;
         render(all, "settings-all");
+        Verify(all.DeckView.ScrollableHeight == 0, "all four fader assignments fit on the SC3 tab");
         var options = all.JackChoices.Children.Cast<FaderChoice>().ToArray();
         foreach (int mask in Enumerable.Range(0, 16))
         {

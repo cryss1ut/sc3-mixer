@@ -22,3 +22,20 @@ jobs:
       - name: Build, run offline checks and publish locally
         shell: pwsh
         run: ./scripts/check.cmd
+      - name: Build and test Windows installer
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        shell: powershell
+        run: |
+          ./scripts/get-inno.ps1
+          ./scripts/build-installer.ps1 -TestInstall
+      - name: Keep unsigned installer and checksum for review
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SC3Mixer-Setup-unsigned-win-x64
+          path: |
+            dist/installer/SC3Mixer-Setup.exe
+            dist/installer/SC3Mixer-Setup.exe.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

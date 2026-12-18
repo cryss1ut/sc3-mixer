@@ -110,6 +110,8 @@ internal static class LanguageChecks
             if (code != "ru")
             {
                 render(settings, "settings-" + code);
+                var backup = new MixerSettings(library, "graphite", Automatic, true, true);
+                render(new ImportWindow(new(backup, false), true, false), "backup-" + code);
                 render(warning, "power-" + code);
                 render(editor, "edit-" + code);
                 var deck = new MainWindow(library);

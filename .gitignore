@@ -23,6 +23,11 @@ profile.json
 theme.txt
 language.txt
 tray.txt
+deck-animation.txt
+updates.json
+update-reminder.json
+*.sc3.json
+*.dpapi
 .env
 .env.*
 *.pfx

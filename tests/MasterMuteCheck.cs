@@ -52,6 +52,7 @@ internal static class MasterMuteCheck
 
     internal static void Run(Profile profile)
     {
+        CheckMeterReset(profile);
         var binding = new Binding(Operation.ToggleMasterMute, 3, 0x72);
         var configured = profile.Assign(Pad.D, binding);
         string file = Path.GetFullPath(".build/check-master-mute.json");
@@ -143,5 +144,30 @@ internal static class MasterMuteCheck
         mixer.Run(end.Token);
         Verify(count == 3 && second is { Muted: false, Level: 47 } && first is { Muted: false, Level: 38 },
             "commands queued before a refresh cannot follow the old output to a new one");
+    }
+
+    private static void CheckMeterReset(Profile profile)
+    {
+        var master = profile.Change(2, profile.Channels[2] with { Master = true });
+        var audio = new TestAudio { Default = new TestOutput { Level = 1, Signal = 1 } };
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        Snapshot? current = null;
+        var observed = new List<int>();
+        var worker = new Mixer(master, s => current = s, msg => throw new Exception(msg), () => audio)
+        {
+            MeterVisible = true, TrackMeterVolume = true
+        };
+        worker.Meter = (peaks, level, source) =>
+        {
+            observed.Add(MeterSignal.Encode(MeterSource.Channel3, current, peaks, 1, level, source) - 1);
+            if (observed.Count == 1)
+            {
+                audio.Default = new TestOutput { Level = 1, Signal = 0 };
+                _ = worker.Readback(stop.Token);
+            }
+            else stop.Cancel();
+        };
+        worker.Run(stop.Token);
+        Verify(observed.SequenceEqual([9, 0]), "K7 forgets the previous endpoint even when rounded bars and volume are identical");
     }
 }

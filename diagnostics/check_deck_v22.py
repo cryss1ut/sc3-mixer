@@ -27,7 +27,7 @@ class Harness:
 
     def run(self, pc, ends):
         r = self.reg
-        for _ in range(240):
+        for _ in range(800):
             if pc in ends:
                 return pc
             size = 2 if self.data[pc]&128 else 4
@@ -46,6 +46,10 @@ class Harness:
                 elif op==38:
                     if (r[a]!=r[b]) == bool(x&0x4000):
                         nip = pc+2*signed(x,14)
+                elif x==0x4a000000:
+                    nip = r[0]
+                elif x>>16==0x4ef2:
+                    if not r[15]: nip = pc+2*signed(x,16)
                 elif op==34:
                     r[a] = signed(x,20) & 0xffffffff
                 elif op==35:
@@ -60,10 +64,14 @@ class Harness:
                     r[a] = r[b] | (x&32767)
                 elif op==32 and (x&1023)==8:
                     r[a] = (r[b] << c)&0xffffffff
+                elif op==32 and (x&1023)==10:
+                    r[a] = (signed(r[b],32) >> c)&0xffffffff
                 elif op==32 and (x&1023)==12:
                     r[a] = (r[b] << (r[c]&31)) & 0xffffffff
                 elif op==32 and (x&1023)==13:
                     r[a] = r[b] >> (r[c]&31)
+                elif op==33 and (x&1023)==0xb8:
+                    r[a] = ((signed(r[b],32)*signed(r[c],32))>>32)&0xffffffff
                 elif op==46:
                     r[a] = int(r[b] < (signed(x,15)&0xffffffff))
                 elif op==51:
@@ -110,6 +118,8 @@ class Harness:
                 elif x>>9==0x47: r[f&15] = (r[f&15]-g)&0xffffffff
                 elif x>>9==0x49: r[f&15] >>= g
                 elif x>>9==0x4a: r[a] = (r[b]<<c)&0xffffffff
+                elif x>>9==0x4c: r[a] = (r[b]+r[c])&0xffffffff
+                elif x>>9==0x4d: r[a] = (r[b]-r[c])&0xffffffff
                 elif x>>9==0x53: r[a] = self.load(r[b]+c)
                 elif x>>9==0x4e: r[a] = r[b]+c
                 elif x>>9==0x54: self.store(r[b]+4*c,r[a],4)
@@ -202,6 +212,11 @@ def simulate(data, marker):
 
 
 def package_k3(mva,record,table,modified,sites,expected):
+    package_image(mva,record,table,modified,sites,expected,"K3")
+
+
+def package_image(mva,record,table,modified,sites,expected,version):
+    require(version in ("K3","K4.1","K5","K6","K7"), "unknown candidate")
     from decrypt import container, image
     payload = image.encrypt_code(modified,record.payload,table)
     rebuilt = container.rebuild(mva,{container.TYPE_CODE:payload})
@@ -224,7 +239,7 @@ def package_k3(mva,record,table,modified,sites,expected):
     print(f"OK  {len(sites)} sites, {len(changed)} changed code words, boot and other sections unchanged")
     print(f"Size 0x{len(rebuilt):X}, CRC 0x{parsed.stored_crc:04X}, temp_codeversion 0x{int.from_bytes(payload[0x100bc:0x100c0],'little'):08X}")
     print("SHA256",digest)
-    dest = BASE.parents[1] / "K3" / "SC3_V22_DECK_K3.MVA"
+    dest = BASE.parents[1] / version / f"SC3_V22_DECK_{version}.MVA"
     dest.parent.mkdir(exist_ok=True)
     if not dest.exists():
         with dest.open("xb") as f: f.write(rebuilt)

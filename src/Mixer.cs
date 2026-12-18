@@ -6,36 +6,65 @@ namespace Sc3Mixer;
 internal sealed class Mixer(Profile initial, Action<Snapshot> publish, Action<string> error,
     Func<IMixerAudio> openAudio, Func<Snapshot?>? displayed = null)
 {
-    internal Action<int[]>? Meter { get; set; }
+    internal Action<int[], int, int>? Meter { get; set; }
     internal volatile bool MeterVisible;
+    internal volatile bool TrackMeterVolume;
+    private int previousVolume;
+    private int previousOutputPeak;
+    private long peaksAt;
+    internal bool PeaksFresh => Environment.TickCount64 - Volatile.Read(ref peaksAt) < 550;
+    private volatile LaunchFaders? faders;
+    internal void ObserveFaders(Reading? reading) => faders = reading == null ? null : new(faders?.Latest, reading);
+
+    internal static int SessionBars(IReadOnlyList<IAppSession> sessions, int previous)
+    {
+        int peak = 0, ceiling = 0;
+        foreach (var session in sessions)
+        {
+            try
+            {
+                if (session.Muted) continue;
+                int level = session.Level;
+                if (level <= 0) continue;
+                // Windows reports this session's signal before its volume slider.
+                // Pair the signal with its own gain before grouping applications.
+                int signal = MeterSignal.Bars(session.Peak());
+                peak = Math.Max(peak, MeterSignal.AtLevel(signal, level));
+                ceiling = Math.Max(ceiling, MeterSignal.AtLevel(11, level));
+            }
+            catch (COMException) { } // an endpoint can disappear mid-read
+        }
+        return Math.Max(peak, Math.Min(ceiling, previous - 1));
+    }
 
     private void ReadPeaks(SessionMix mix, int[] bars, IOutputVolume? output)
     {
         int master = mix.Master;
-        var peaks = new int[4];
-        if (master >= 0 && output != null)
+        // Wheel changes and master mute can leave the session peaks unchanged.
+        // Read on the audio thread at meter cadence, independently of assigned faders.
+        int volume = 0, outputPeak = 0;
+        if ((TrackMeterVolume || master >= 0) && output != null)
         {
-            try { peaks[master] = Bars(output.Peak()); }
-            catch (COMException) { }
-        }
-        static int Bars(float peak) => peak > 0 ? Math.Clamp(11 + (int)Math.Floor(4 * Math.Log10(peak)), 0, 11) : 0;
-        for (int channel = 0; channel < peaks.Length; channel++)
-            foreach (var session in mix.Sessions(channel))
+            try
             {
-                try
-                {
-                    peaks[channel] = Math.Max(peaks[channel], Bars(session.Peak()));
-                }
-                catch (COMException) { } // an endpoint can disappear mid-read
+                if (!output.Muted) volume = output.Level;
+                if (master >= 0 && volume > 0)
+                    outputPeak = Math.Max(MeterSignal.Bars(output.Peak()), previousOutputPeak - 1);
             }
-        bool changed = false;
+            catch (COMException) { } // disconnected output goes dark until refreshed
+        }
+        // A stalled worker can return to exactly the same signal after the UI cleared it.
+        bool changed = !PeaksFresh || volume != previousVolume || outputPeak != previousOutputPeak;
+        previousVolume = volume;
+        previousOutputPeak = outputPeak;
         for (int i = 0; i < 4; i++)
         {
-            int count = Math.Max(peaks[i], bars[i] - 1);
+            int count = i == master ? MeterSignal.AtLevel(outputPeak, volume) : SessionBars(mix.Sessions(i), bars[i]);
             changed |= count != bars[i];
             bars[i] = count;
         }
-        if (changed) Meter?.Invoke(bars.ToArray());
+        Volatile.Write(ref peaksAt, Environment.TickCount64);
+        if (changed) Meter?.Invoke(bars.ToArray(), volume, outputPeak);
     }
 
     internal const int DefaultOutput = -1;
@@ -108,6 +137,9 @@ internal sealed class Mixer(Profile initial, Action<Snapshot> publish, Action<st
         }
         if (!ReferenceEquals(observed, audio.Output))
         {
+            // Force a new frame even when two outputs have identical volume
+            // and the rounded channel bars are zero on both devices.
+            previousOutputPeak = -1;
             observed = audio.Output;
             outputToken = observed == null ? null : new object();
         }
@@ -145,7 +177,7 @@ internal sealed class Mixer(Profile initial, Action<Snapshot> publish, Action<st
                     {
                         audio.Refresh();
                         audio.RefreshOutput(true);
-                        mix.Refresh(audio.Sessions);
+                        mix.Refresh(audio.Sessions, faders);
                         refresh = Environment.TickCount64 + 950;
                     }
                     var snapshot = Capture(audio, mix, ref observed);
@@ -185,6 +217,9 @@ internal sealed class Mixer(Profile initial, Action<Snapshot> publish, Action<st
                         }
                         if (cmd.Profile is { } updated)
                         {
+                            Array.Clear(bars);
+                            previousVolume = previousOutputPeak = 0;
+                            Meter?.Invoke(bars.ToArray(), 0, 0);
                             profile = updated;
                             mix = new SessionMix(profile);
                             mix.Refresh(audio.Sessions);

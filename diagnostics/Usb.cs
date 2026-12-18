@@ -64,8 +64,11 @@ internal sealed partial class Sc3Device
         if (!bytes.AsSpan(0, 9).SequenceEqual(header)) throw new IOException("USB configuration changed.");
         var digest = Convert.ToHexString(SHA256.HashData(bytes));
         Console.WriteLine($"USB config = {size} bytes, {bytes[4]} interfaces, SHA256 = {digest}");
-        // The 250-byte USB Audio + HID configuration in both local V22 files.
-        var matches = digest == "23228C7402EB7964B0CADBFBCA0194E4C21AD4102482AF4163451F7E5C8C8C26";
+        // V22 contains two five-interface configurations. Match the entire
+        // descriptor, including its length. See reference.py for both offsets.
+        var matches = (size, digest) is
+            (250, "23228C7402EB7964B0CADBFBCA0194E4C21AD4102482AF4163451F7E5C8C8C26") or
+            (273, "4E87866D49394F6FFA09AB0E0724009BBE0DEE68C7F373E4812BE454239828F1");
         Console.WriteLine($"USB config V22 match = {matches}");
         return matches;
     }

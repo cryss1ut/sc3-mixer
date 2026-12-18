@@ -28,7 +28,11 @@ internal sealed record Channel(string Title, string[] Apps, int Slot, bool Enabl
 }
 
 internal sealed record Profile(Channel[] Channels, SourceMode Mode = SourceMode.Auto, string[]? Excluded = null,
-    Dictionary<Pad, Binding>? Buttons = null, bool LockDeck = true, int HoldMask = 0)
+    Dictionary<Pad, Binding>? Buttons = null, bool LockDeck = true, int HoldMask = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LightScene? Lighting = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] MeterMode MeterLayout = MeterMode.Native,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] MeterSource MeterSource = MeterSource.Device,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int MeterFullScale = 0)
 {
     public Binding Get(Pad pad) => Binding.Assignable(pad)
         ? Buttons?.GetValueOrDefault(pad) ?? Binding.Default(pad, Channels)
@@ -78,6 +82,9 @@ internal sealed record Profile(Channel[] Channels, SourceMode Mode = SourceMode.
 
     public Profile Validate()
     {
+        Lighting?.Validate();
+        if (!Enum.IsDefined(MeterLayout) || !Enum.IsDefined(MeterSource) || MeterFullScale is < 0 or > 100)
+            throw new InvalidDataException(Tr("InvalidLighting"));
         var hotkeys = new HashSet<int>();
         if (Buttons != null)
             foreach (var (pad, binding) in Buttons)

@@ -101,6 +101,8 @@ class Mixer(Harness):
     """Run up to the driver boundary. Capture arguments instead of simulating
     converters, physical voltages, the analog path or subjective loudness.
     """
+    marker = b"K3"
+
     def __init__(self,data):
         super().__init__(data)
         self.calls = []
@@ -110,7 +112,7 @@ class Mixer(Harness):
         require(four(self,LEVEL)==START and self.load(SEEN)==15,"initial tracking")
         require(self.calls==[(MIC,17*132,17*132),(HP,8),(OUT,11)],"driver mapping")
         self.check_gains(START)
-        self.exchange(b"K3\x00")
+        self.exchange(self.marker+b"\x00")
 
     def audio(self,start,end):
         pc = start
@@ -131,7 +133,7 @@ class Mixer(Harness):
         self.audio(0x1dc9e,FINISH)  # after the unchanged prologue
 
     def freeze(self,mask):
-        self.exchange(b"K3"+bytes([FREEZE+mask]))
+        self.exchange(self.marker+bytes([FREEZE+mask]))
         require(self.load(LOCK)==mask,"missing mask acknowledgement")
 
     def check_gains(self,levels):
@@ -141,16 +143,16 @@ class Mixer(Harness):
 
     def verify(self,positions,levels,mask):
         packet = self.exchange(size=28)
-        require(packet[:5]==bytes.fromhex("a55afc05ff") and packet[9:12]==b"\x16K3","FC header")
-        require(packet[26:28]==b"F3","missing K3 trailer")
+        require(packet[:5]==bytes.fromhex("a55afc05ff") and packet[9:12]==b"\x16"+self.marker,"FC header")
+        require(packet[26:28]==b"F"+self.marker[1:],"missing fader trailer")
         require(tuple(packet[5:9])==tuple(positions),"lost USB motion")
         require(tuple(packet[20:24])==tuple(levels),"wrong hardware feedback")
         require(four(self,LEVEL)==tuple(levels) and packet[25]==mask,"state disagrees with feedback")
 
 
-def sweeps(data):
+def sweeps(data, factory=Mixer):
     for mask in range(16):
-        h = Mixer(data)
+        h = factory(data)
         h.freeze(mask)
         levels,positions = list(START),list(START)
         for pos in (*range(32),*reversed(range(32))):
@@ -173,8 +175,8 @@ def sweeps(data):
     print("OK  4,096 full handler moves, all 16 masks, FC body + feedback, driver arguments")
 
 
-def mute_and_restore(data):
-    h = Mixer(data)
+def mute_and_restore(data, factory=Mixer):
+    h = factory(data)
     h.freeze(15)
     toggles = (0x1e0c0,0x1e06a,0x1e10a,0x1e09a)  # MIC, IN, MONITOR, OUT
     for value in (0,31):
@@ -205,9 +207,9 @@ def mute_and_restore(data):
     print("OK  physical mute, monitor, unmute and stock level refresh at both end stops")
 
 
-def disconnect(data):
+def disconnect(data, factory=Mixer):
     for reason in ("unlock","timeout","scanner reset"):
-        h = Mixer(data)
+        h = factory(data)
         h.freeze(15)
         for code,_ in PANEL:
             h.move(code,31)
@@ -217,11 +219,11 @@ def disconnect(data):
             for _ in range(80):
                 h.run(0x27d26,{0x269b4})
             require(h.load(TTL)==0,"lease live")
-            h.exchange(b"K3\x4f")
+            h.exchange(h.marker+b"\x4f")
         else:
             h.run(0x26994,{0x26998})
         h.verify([31]*4,START,0)
-        h.exchange(b"K3\x03")  # reconnecting must not restore a lock
+        h.exchange(h.marker+b"\x03")  # reconnecting must not restore a lock
         h.calls.clear()
         levels = list(START)
         for code,slot in PANEL:
@@ -237,8 +239,8 @@ def disconnect(data):
     print("OK  explicit release, timeout, scanner reinitialization and reconnect")
 
 
-def handover(data):
-    h = Mixer(data)
+def handover(data, factory=Mixer):
+    h = factory(data)
     h.freeze(6)
     h.move(0x92,30)
     h.move(0x94,0)
@@ -246,7 +248,7 @@ def handover(data):
     # Release MIC while its raw value is zero. Keep HP isolated and add
     # LINE IN. Neither a renewal nor a mask change may resample the levels.
     h.freeze(12)
-    h.exchange(b"K3\x05")
+    h.exchange(h.marker+b"\x05")
     h.freeze(12)
     h.move(0x94,31)
     h.move(0x92,22)

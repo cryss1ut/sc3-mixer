@@ -29,32 +29,44 @@ internal readonly record struct LaunchOptions(bool? AutoStart, bool CloseToTray)
     }
 
     // Only replace an existing entry when it belongs to a previous location of this app.
-    internal static bool? Registered(string? command, object? entry)
+    internal static bool? Registered(string? command, object? entry, bool anyCopy = false)
     {
         if (command == null) return null;
         if (entry == null) return false;
         if (entry is not string text) return null;
         if (text.Equals(command, StringComparison.OrdinalIgnoreCase)) return true;
         if (text.StartsWith('"') && text.EndsWith($"\\Sc3Mixer.exe\" {TrayArgument}", StringComparison.OrdinalIgnoreCase)
-            && text.Count(c => c == '"') == 2) return false;
+            && text.Count(c => c == '"') == 2) return anyCopy;
         return null;
     }
 
     private static object? Read(RegistryKey? key) =>
         key?.GetValue(ValueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
 
-    internal static LaunchOptions Load()
+    internal static LaunchOptions Load(bool anyCopy = false)
     {
         bool close = LoadCloseToTray(TrayFile);
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return new(Registered(Command(Environment.ProcessPath), Read(key)), close);
+            return new(Registered(Command(Environment.ProcessPath), Read(key), anyCopy), close);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
             return new(null, close);
         }
+    }
+
+    internal static void RestoreStartup(bool? expected, bool? enabled)
+    {
+        if (!expected.HasValue || !enabled.HasValue) return;
+        string? command = Command(Environment.ProcessPath);
+        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+        object? entry = Read(key);
+        if (command == null || Registered(command, entry, anyCopy: true) != expected)
+            throw new IOException(Tr("StartupChanged"));
+        if (enabled.Value && Registered(command, entry) != true) key.SetValue(ValueName, command, RegistryValueKind.String);
+        else if (!enabled.Value && expected.Value) key.DeleteValue(ValueName, false);
     }
 
     internal void SaveChanges(LaunchOptions before)

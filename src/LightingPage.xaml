@@ -1,0 +1,206 @@
+<UserControl x:Class="Sc3Mixer.LightingPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Sc3Mixer"
+        Foreground="{DynamicResource Ink}" FontSize="14">
+    <UserControl.Resources>
+        <Style x:Key="LightSlider" TargetType="Slider">
+            <Setter Property="Maximum" Value="100"/>
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="IsSnapToTickEnabled" Value="True"/>
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid>
+                            <Border Height="6" Background="{TemplateBinding Background}" CornerRadius="3"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Opacity="0"/></Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Opacity="0"/></Track.IncreaseRepeatButton>
+                                <Track.Thumb><Thumb Width="17" Height="17" Cursor="Hand">
+                                    <Thumb.Template><ControlTemplate TargetType="Thumb">
+                                        <Ellipse Fill="White" Stroke="#88101218" StrokeThickness="2"/>
+                                    </ControlTemplate></Thumb.Template>
+                                </Thumb></Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Background" Value="{DynamicResource Outline}"/>
+        </Style>
+    </UserControl.Resources>
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" x:Name="Commit" Content="{DynamicResource Text.Save}" MinWidth="136" Height="42" Click="SaveScene"/>
+            <Button DockPanel.Dock="Right" x:Name="Discard" Style="{StaticResource Quiet}" Content="{DynamicResource Text.Cancel}" Margin="0,0,12,0"/>
+            <TextBlock x:Name="Feedback" TextWrapping="Wrap" Foreground="{DynamicResource Hint}" VerticalAlignment="Center" Margin="0,0,16,0" FontSize="13"/>
+        </DockPanel>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="348"/></Grid.ColumnDefinitions>
+            <Grid Margin="0,0,20,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="*" MaxHeight="437"/>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="0.36*" MinHeight="86"/>
+                </Grid.RowDefinitions>
+                <DockPanel x:Name="ZoneHeader" Margin="0,0,0,10">
+                    <Border Background="{DynamicResource Surface}" CornerRadius="10" DockPanel.Dock="Left" Padding="4">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="SelectAll" Content="{DynamicResource Text.ZoneAll}" Style="{StaticResource Choice}" Tag="4095" Click="ChooseGroup"/>
+                            <RadioButton x:Name="SelectSides" Content="{DynamicResource Text.ZoneSides}" Style="{StaticResource Choice}" Tag="3855" Click="ChooseGroup"/>
+                            <RadioButton x:Name="SelectBottom" Content="{DynamicResource Text.ZoneBottom}" Style="{StaticResource Choice}" Tag="240" Click="ChooseGroup"/>
+                            <RadioButton x:Name="SelectPads" Content="A–D" Style="{StaticResource Choice}" Tag="15" Click="ChooseGroup"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="ZoneCount" Foreground="{DynamicResource Hint}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                </DockPanel>
+                <TextBlock x:Name="CurrentMeterCaption" Text="{DynamicResource Text.MeterNow}" Foreground="{DynamicResource Hint}"
+                           HorizontalAlignment="Center" FontSize="13" Visibility="Collapsed" Margin="0,0,0,6"/>
+                <Viewbox Grid.Row="1" Stretch="Uniform">
+                    <local:Deck x:Name="PreviewDeck"/>
+                </Viewbox>
+                <DockPanel Grid.Row="2" Margin="0,8,0,6">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <RadioButton x:Name="PresetsTab" Style="{StaticResource Choice}" Content="{DynamicResource Text.LightPresets}" IsChecked="True"/>
+                        <RadioButton x:Name="MetersTab" Style="{StaticResource Choice}" Content="{DynamicResource Text.MeterTitle}" Checked="MeterSectionChanged" Unchecked="MeterSectionChanged"/>
+                    </StackPanel>
+                    <TextBlock x:Name="ListHint" Text="{DynamicResource Text.PresetHint}" Foreground="{DynamicResource Hint}" VerticalAlignment="Center"
+                               DockPanel.Dock="Right" TextWrapping="Wrap" TextAlignment="Right" Margin="8,0,0,0" FontSize="12"/>
+                    <Grid x:Name="FeedOptions" Visibility="Collapsed" Margin="10,0,0,0" HorizontalAlignment="Right" MaxWidth="390">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource Hint}"
+                                   Margin="0,0,10,0" Text="{DynamicResource Text.MeterFeed}"/>
+                        <ComboBox x:Name="SourceBox" Grid.Column="1" MinWidth="155" MaxWidth="260" FontSize="13"
+                                  AutomationProperties.Name="{DynamicResource Text.MeterFeed}"/>
+                    </Grid>
+                </DockPanel>
+                <Grid Grid.Row="3" x:Name="ScaleOptions" Visibility="Collapsed" Margin="4,0,4,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <CheckBox x:Name="FollowVolume" VerticalAlignment="Center" FontSize="13"
+                              Content="{DynamicResource Text.MeterFollowVolume}"/>
+                    <Grid x:Name="ReferenceOptions" Grid.Column="1" Margin="18,0,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="46"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{DynamicResource Text.MeterFullScale}" VerticalAlignment="Center"
+                                   FontSize="13" Foreground="{DynamicResource Hint}"/>
+                        <Slider Grid.Column="1" x:Name="FullScale" Style="{StaticResource LightSlider}" Minimum="1"
+                                TickFrequency="1" SmallChange="1" LargeChange="5" Margin="10,0,0,0"
+                                AutomationProperties.Name="{DynamicResource Text.MeterFullScale}"/>
+                        <TextBlock Grid.Column="2" x:Name="ScaleText" VerticalAlignment="Center" TextAlignment="Right"
+                                   Foreground="{DynamicResource Accent}" FontWeight="SemiBold"/>
+                    </Grid>
+                </Grid>
+                <ScrollViewer x:Name="PresetList" Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <UniformGrid x:Name="Swatches" Columns="3"/>
+                </ScrollViewer>
+                <ScrollViewer x:Name="MeterList" Grid.Row="4" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <UniformGrid x:Name="MeterChoices" Columns="4"/>
+                </ScrollViewer>
+            </Grid>
+            <Border Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="17" Padding="18,16,12,16">
+                <Grid>
+                <ScrollViewer x:Name="MeterOverview" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,2,8,2">
+                        <TextBlock Text="{DynamicResource Text.MeterWindows}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <StackPanel x:Name="MeterChannels" Margin="0,4,0,18"/>
+                        <Border Background="{DynamicResource Canvas}" CornerRadius="10" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Text.MeterFeed}" FontSize="13" Foreground="{DynamicResource Hint}"/>
+                                <TextBlock x:Name="FeedName" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                <StackPanel x:Name="ScaleExample" Margin="0,12,0,0">
+                                    <UniformGrid x:Name="ExampleLamps" Rows="1"/>
+                                    <TextBlock x:Name="ExampleText" Foreground="{DynamicResource Hint}" TextWrapping="Wrap" LineHeight="19" FontSize="13" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="{DynamicResource Text.MeterSaveScope}" TextWrapping="Wrap" Foreground="{DynamicResource Hint}" LineHeight="20" Margin="0,16,0,0"/>
+                    </StackPanel>
+                </ScrollViewer>
+                <DockPanel x:Name="ButtonEditor">
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource Canvas}" CornerRadius="9" Padding="4" Margin="0,0,6,12">
+                        <UniformGrid Rows="1">
+                            <RadioButton Style="{StaticResource Choice}" x:Name="Stock" Content="{DynamicResource Text.LightStock}" Click="ModeChanged"/>
+                            <RadioButton Style="{StaticResource Choice}" x:Name="Custom" Content="{DynamicResource Text.LightCustom}" Click="ModeChanged"/>
+                        </UniformGrid>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,7,0">
+                            <StackPanel x:Name="NativeOptions">
+                                <TextBlock Text="{DynamicResource Text.LightStockHelp}" TextWrapping="Wrap" Foreground="{DynamicResource Hint}" LineHeight="20" Margin="0,1,0,12"/>
+                                <StackPanel x:Name="StockChoices"/>
+                            </StackPanel>
+                            <StackPanel x:Name="ZoneOptions">
+                                <TextBlock Text="{DynamicResource Text.ZoneHelp}" TextWrapping="Wrap" Foreground="{DynamicResource Hint}" LineHeight="19" FontSize="13"/>
+                                <Grid Margin="0,12,0,8">
+                                    <ComboBox x:Name="KeyList" AutomationProperties.Name="{DynamicResource Text.ChoosePad}" ToolTip="{DynamicResource Text.ChoosePad}"/>
+                                    <TextBlock x:Name="SelectedTitle" IsHitTestVisible="False" VerticalAlignment="Center"
+                                               Margin="12,0,34,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                                <Grid>
+                                    <ComboBox x:Name="EffectBox" SelectionChanged="EffectChanged" AutomationProperties.Name="{DynamicResource Text.LightEffect}"/>
+                                    <TextBlock x:Name="MixedEffect" Text="{DynamicResource Text.LightMixed}" Margin="12,0,34,0" IsHitTestVisible="False"
+                                               VerticalAlignment="Center" Foreground="{DynamicResource Hint}" Visibility="Collapsed"/>
+                                </Grid>
+                                <StackPanel x:Name="FaderOptions" Visibility="Collapsed" Margin="0,8,0,4">
+                                    <DockPanel>
+                                        <TextBlock x:Name="PositionReadout" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                   FontSize="13" Foreground="{DynamicResource Accent}"/>
+                                        <TextBlock Text="{DynamicResource Text.Fader}" Style="{StaticResource FieldLabel}"/>
+                                    </DockPanel>
+                                    <Grid>
+                                        <ComboBox x:Name="FaderBox" SelectionChanged="FaderChanged" AutomationProperties.Name="{DynamicResource Text.Fader}"/>
+                                        <TextBlock x:Name="MixedFader" Text="{DynamicResource Text.LightMixed}" Margin="12,0,34,0" IsHitTestVisible="False"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource Hint}" Visibility="Collapsed"/>
+                                    </Grid>
+                                </StackPanel>
+                                <DockPanel Margin="0,12,0,0" x:Name="SpeedLabel">
+                                    <TextBlock x:Name="SpeedText" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}"/>
+                                    <TextBlock Text="{DynamicResource Text.LightSpeed}"/>
+                                </DockPanel>
+                                <Slider x:Name="Speed" Style="{StaticResource LightSlider}" Minimum="1" ValueChanged="SliderChanged" AutomationProperties.Name="{DynamicResource Text.LightSpeed}"/>
+                                <DockPanel x:Name="BrightnessLabel" Margin="0,6,0,0">
+                                    <TextBlock x:Name="BrightnessText" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}"/>
+                                    <TextBlock Text="{DynamicResource Text.LightBrightness}"/>
+                                </DockPanel>
+                                <Slider x:Name="Brightness" Style="{StaticResource LightSlider}" ValueChanged="SliderChanged" AutomationProperties.Name="{DynamicResource Text.LightBrightness}"/>
+                                <TextBlock x:Name="EffectHint" Foreground="{DynamicResource Hint}" TextWrapping="Wrap" FontSize="13" Margin="0,10,0,2"/>
+                                <UniformGrid x:Name="ColorButtons" Rows="1" Margin="0,9,0,1">
+                                    <Button x:Name="First" Tag="0" Click="PickEndpoint" Padding="4,9" Margin="0,0,4,0" Content="A"/>
+                                    <Button x:Name="Second" Tag="1" Click="PickEndpoint" Padding="4,9" Margin="0,0,4,0" Content="B"/>
+                                    <Button x:Name="Mute" Tag="2" Click="PickEndpoint" Padding="4,9" Content="Mute" ToolTip="{DynamicResource Text.MuteTint}"/>
+                                </UniformGrid>
+                                <StackPanel x:Name="ColorPicker" Margin="0,7,0,0">
+                                    <TextBlock x:Name="ColorLabel" FontSize="13" Foreground="{DynamicResource Hint}" Margin="0,0,0,7" TextWrapping="Wrap"/>
+                                    <Grid x:Name="Spectrum" Height="108" Cursor="Cross" MouseLeftButtonDown="Pick" MouseMove="Pick" MouseLeftButtonUp="EndPick" ClipToBounds="True">
+                                        <Border CornerRadius="7" x:Name="HueFace"/>
+                                        <Border CornerRadius="7"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="White"/><GradientStop Color="#00FFFFFF" Offset="1"/>
+                                        </LinearGradientBrush></Border.Background></Border>
+                                        <Border CornerRadius="7"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#00000000"/><GradientStop Color="Black" Offset="1"/>
+                                        </LinearGradientBrush></Border.Background></Border>
+                                        <Canvas IsHitTestVisible="False"><Ellipse x:Name="CursorPoint" Stroke="White" StrokeThickness="2" Fill="#48000000" Width="13" Height="13"/></Canvas>
+                                    </Grid>
+                                    <Slider x:Name="Hue" Maximum="360" Style="{StaticResource LightSlider}" Margin="0,3" ValueChanged="HueChanged" AutomationProperties.Name="{DynamicResource Text.HueLabel}">
+                                        <Slider.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="Red"/><GradientStop Color="Yellow" Offset=".167"/><GradientStop Color="Lime" Offset=".333"/>
+                                            <GradientStop Color="Cyan" Offset=".5"/><GradientStop Color="Blue" Offset=".667"/><GradientStop Color="Magenta" Offset=".833"/><GradientStop Color="Red" Offset="1"/>
+                                        </LinearGradientBrush></Slider.Background>
+                                    </Slider>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.65*"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="HEX" Style="{StaticResource FieldLabel}"/><TextBox x:Name="Hex" MaxLength="7" TextChanged="Typed" Padding="8,6" AutomationProperties.Name="HEX"/></StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="6,0,0,0"><TextBlock Text="R" Style="{StaticResource FieldLabel}"/><TextBox x:Name="Red" MaxLength="3" TextChanged="Typed" Padding="6" AutomationProperties.Name="R"/></StackPanel>
+                                        <StackPanel Grid.Column="2" Margin="6,0,0,0"><TextBlock Text="G" Style="{StaticResource FieldLabel}"/><TextBox x:Name="Green" MaxLength="3" TextChanged="Typed" Padding="6" AutomationProperties.Name="G"/></StackPanel>
+                                        <StackPanel Grid.Column="3" Margin="6,0,0,0"><TextBlock Text="B" Style="{StaticResource FieldLabel}"/><TextBox x:Name="Blue" MaxLength="3" TextChanged="Typed" Padding="6" AutomationProperties.Name="B"/></StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

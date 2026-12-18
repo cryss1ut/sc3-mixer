@@ -59,8 +59,7 @@ internal sealed partial class Sc3Device : IDisposable
     public byte[]? Query(byte source)
     {
         if (source is not (Four or LineIn or MicAdc)) throw new ArgumentOutOfRangeException(nameof(source));
-        Array.Clear(output, 4, 5);
-        output[4] = 0;
+        Array.Clear(output, 4, output.Length - 4);
         output[5] = 0x16;
         return Exchange(source);
     }

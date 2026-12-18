@@ -57,6 +57,16 @@ internal static class Appearance
     ];
     internal static Palette Current { get; set; } = Options[0];
     internal static string FilePath => UserFiles.PathFor("theme.txt");
+    internal const string AnimationFile = "deck-animation.txt";
+    internal static string AnimationPath => UserFiles.PathFor(AnimationFile);
+
+    internal static bool LoadAnimation(string path)
+    {
+        try { return !File.Exists(path) || File.ReadAllText(path).Trim() != "0"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+    }
+
+    internal static void SaveAnimation(string path, bool enabled) => UserFiles.Write(path, enabled ? "1" : "0");
 
     internal static Palette Load(string file)
     {

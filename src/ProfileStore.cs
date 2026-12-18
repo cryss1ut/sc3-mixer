@@ -9,12 +9,23 @@ internal static class UserFiles
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sc3Mixer", name);
 
     // Keep the previous file intact if serialization or writing fails.
-    internal static void Write(string file, string text)
+    internal static void Write(string file, string text) => WriteBytes(file, System.Text.Encoding.UTF8.GetBytes(text));
+
+    internal static void WriteBytes(string file, byte[] bytes, bool overwrite = true)
     {
         string path = Path.GetFullPath(file);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path + ".tmp", text);
-        File.Move(path + ".tmp", path, true);
+        string directory = Directory.CreateDirectory(Path.GetDirectoryName(path)!).FullName;
+        string temporary = Path.Combine(directory, $".sc3-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes);
+                stream.Flush(true);
+            }
+            File.Move(temporary, path, overwrite);
+        }
+        finally { File.Delete(temporary); }
     }
 }
 

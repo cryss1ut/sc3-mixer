@@ -21,7 +21,7 @@ internal sealed record PanelState(byte Mode, byte Note, byte Rgb, bool Power)
     {
         Pad.Electric when Electric => Tr("KeyName", Notes[Note]),
         Pad.Voice when Voice => Voices[Mode - 21],
-        Pad.Lights when Rgb != 0 => Tr("LightStep", Rgb),
+        Pad.Lights when Rgb != 0 => Lighting.StockName(Rgb),
         Pad.Power => Power ? Tr("PowerIsOn") : Tr("PowerIsOff"),
         _ => Tr("Disabled")
     };

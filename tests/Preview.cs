@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -40,6 +41,8 @@ internal static class Preview
                     return;
                 }
                 PatcherChecks.Preview(Render);
+                BackupChecks.Preview(Render);
+                UpdateChecks.Preview(Render);
                 var state = Reading.Decode([15, 16, 24, 13], null, true) with
                 {
                     MicMuted = false,
@@ -213,6 +216,15 @@ internal static class Preview
                 mix.MixerTab.IsChecked = true;
                 mix.ShowReading(k3);
                 mix.ShowSnapshot(sessions);
+                var musicCard = (ChannelCard)mix.Cards.Children[2];
+                int TicksOn() => musicCard.Ticks.Children.Cast<Grid>().Count(g => ((Border)g.Children[0]).Height > 2);
+                mix.DeckLights.IsChecked = false;
+                musicCard.Meter(8);
+                Logic.Verify(TicksOn() == 8 && mix.DeckLights.Visibility == Visibility.Collapsed,
+                    "the Mixer tab retains animated ticks and hides the Deck control");
+                musicCard.Meter(6);
+                Logic.Verify(TicksOn() == 6 && musicCard.Level.Value == 48 && musicCard.Percent.Text == "48%",
+                    "mixer meters still follow the audio with a static Deck");
                 Render(mix, "mix");
                 string[] apps = ["game.exe", "brave.exe", "Spotify.exe"];
                 var edit = new EditWindow(profile, 2, apps, ["game.exe"], ["AIMP.exe", "msedge.exe"]);
@@ -243,6 +255,7 @@ internal static class Preview
                 output[1] = new(null, [], false);
                 masterMixer.ShowSnapshot(sessions with { Strips = output });
                 Logic.Verify(!card.Mute.IsEnabled && !card.Level.IsEnabled, "master disabled without output");
+                LightingChecks.Preview(k3, Render);
                 FaderChoiceChecks.Run(profile, k3, Render);
                 MixerPositionChecks.Run(library, k3, Render);
                 var monitor = new MonitorWindow();
@@ -252,7 +265,15 @@ internal static class Preview
                 Render(new RoutingWindow(profile, apps, []), "routes");
                 var settings = new SettingsWindow(profile);
                 settings.Update(k3);
+                var updates = new SettingsWindow(profile);
+                updates.UpdatesPage.IsChecked = true;
+                Render(updates, "settings-updates");
+                var transfer = new SettingsWindow(profile);
+                transfer.BackupPage.IsChecked = true;
+                Render(transfer, "settings-transfer");
                 Render(settings, "settings");
+                Logic.Verify(((RadioButton)settings.Themes.Children[0]).IsChecked == true,
+                    "separate settings windows cannot clear the selected theme");
                 Logic.Verify(settings.ProjectNotice.Visibility == Visibility.Visible,
                     "the project notice is visible in the settings footer");
                 settings.SaveError.Text = "Save failed";
@@ -355,6 +376,7 @@ internal static class Preview
         Logic.Verify(!limited.AutoStart.IsEnabled && limited.CloseToTray.IsEnabled && limited.Launch == new LaunchOptions(null, true),
             "an unavailable startup entry does not block the rest of the settings");
         Render(limited, "settings-small");
+        Logic.Verify(limited.GeneralView.ScrollableHeight == 0, "general settings fit a 640-pixel window");
         Logic.Verify(prefs.SourceChoice.Items.Cast<string>().SequenceEqual(
             ["Авто (рекомендуется)", "Все 4 фейдера", "Только фейдер LINE IN", "Без управления с пульта"]),
             "input modes have descriptive labels");
@@ -374,6 +396,7 @@ internal static class Preview
         Logic.Verify(screenText.Contains("мышью и горячими клавишами") && prefs.SourceDescription.Text == screenText &&
             prefs.SourceStatus.Text != connectedText, "connection updates leave mode help intact");
         prefs.Update(reading);
+        prefs.DeckPage.IsChecked = true;
         Render(prefs, "settings-pc");
         prefs.SourceChoice.SelectedIndex = 0;
         prefs.LockDeck.IsChecked = false;
@@ -427,7 +450,7 @@ internal static class Preview
         // The title bar now lives inside the window content.
         int w = (int)(window.Width - window.BorderThickness.Left - window.BorderThickness.Right);
         int h = (int)(window.Height - window.BorderThickness.Top - window.BorderThickness.Bottom);
-        var root = (FrameworkElement)window.Content;
+        var root = window.Content as FrameworkElement ?? throw new InvalidOperationException($"Missing preview content for {name}");
         window.Content = null;
         var holder = new System.Windows.Controls.Border
         { Background = window.Background, Child = root, Width = w, Height = h };

@@ -9,7 +9,7 @@
     <AssemblyName>Sc3Mixer</AssemblyName>
     <ApplicationIcon>Sc3Mixer.ico</ApplicationIcon>
     <Product>SC3 Mixer</Product>
-    <Version>0.1.0-beta.1</Version>
+    <Version>1.0.0</Version>
     <Copyright>Copyright (c) 2026 SC3 Mixer contributors</Copyright>
     <Description>Four-channel Windows volume mixer with optional FIFINE SC3 controls</Description>
     <RootNamespace>Sc3Mixer</RootNamespace>
@@ -17,6 +17,7 @@
   <ItemGroup>
     <None Include="../LICENSE" Link="LICENSE" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
     <EmbeddedResource Include="Languages\*.json" WithCulture="false" LogicalName="Sc3Mixer.Languages.%(Filename).json"/>
+    <EmbeddedResource Include="Updates/publisher.txt" LogicalName="Sc3Mixer.Publisher" />
     <EmbeddedResource Include="AppCatalog.json" LogicalName="Sc3Mixer.AppCatalog.json"/>
   </ItemGroup>
 </Project>

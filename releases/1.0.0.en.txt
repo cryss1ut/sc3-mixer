@@ -1,0 +1,7 @@
+• Control four Windows audio channels with profiles, custom buttons and macros.
+• Customize button colors, lighting effects and the top meters on compatible SC3 devices.
+• Browse settings by section and pause button lighting animations on the Deck tab.
+• Move your settings to another PC with one backup file.
+• Check GitHub for signed updates and choose stable or beta releases.
+
+The installer includes .NET. Firmware is separate and stays unchanged.

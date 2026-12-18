@@ -2,36 +2,53 @@ using System.Runtime.InteropServices;
 
 namespace Sc3Mixer;
 
-// Reapply the last requested level only for a newly-created session. A change made
+// An opening level belongs to one session, never its active neighbours. A change made
 // by another mixer is left alone until the next movement of the corresponding fader.
 internal sealed class Levels
 {
     private readonly int?[] targets = new int?[4];
-    private readonly Dictionary<string, int> sent = new();
+    private readonly HashSet<string> sent = new();
+    private readonly Dictionary<string, int> opening = new();
 
     public void Set(int channel, int value) => targets[channel] = value;
     public void Remember(int channel, int value, IEnumerable<IAppSession> sessions)
     {
         Set(channel, value);
-        foreach (var session in sessions) sent[session.Id] = value;
+        foreach (var session in sessions)
+        {
+            opening.Remove(session.Id);
+            sent.Add(session.Id);
+        }
     }
     public int? Get(int channel) => targets[channel];
     public void RemoveOld(HashSet<string> ids)
     {
-        foreach (var id in sent.Keys.Where(id => !ids.Contains(id)).ToArray()) sent.Remove(id);
+        sent.IntersectWith(ids);
+        foreach (var id in opening.Keys.Where(id => !ids.Contains(id)).ToArray()) opening.Remove(id);
     }
+    internal void OnLaunch(string id, int value) => opening[id] = value;
+
     public void Apply(string id, int channel, Action<int> write)
     {
-        if (targets[channel] is not int level || (sent.TryGetValue(id, out int last) && last == level))
-            return;
+        if (sent.Contains(id)) return;
+        if (!opening.TryGetValue(id, out int level))
+        {
+            if (targets[channel] is not int target) return;
+            level = target;
+        }
         write(level);
-        sent[id] = level;
+        opening.Remove(id);
+        sent.Add(id);
     }
 
     public void Request(int channel, int value, IEnumerable<string> ids)
     {
         Set(channel, value);
-        foreach (var id in ids) sent.Remove(id);
+        foreach (var id in ids)
+        {
+            opening.Remove(id);
+            sent.Remove(id);
+        }
     }
 }
 
@@ -45,12 +62,13 @@ internal sealed class SessionMix(Profile profile)
     private Dictionary<string, int> owners = new();
     private string[] available = [], games = [];
     private int sessionCount;
+    private bool enumerated;
     private SessionPath[] locations = [];
 
     internal int Master { get; } = Array.FindIndex(profile.Channels, c => c.Master);
     internal IReadOnlyList<IAppSession> Sessions(int channel) => groups[channel];
 
-    internal void Refresh(IReadOnlyList<IAppSession> sessions)
+    internal void Refresh(IReadOnlyList<IAppSession> sessions, LaunchFaders? faders = null)
     {
         sessionCount = sessions.Count;
         foreach (var group in groups) group.Clear();
@@ -69,6 +87,16 @@ internal sealed class SessionMix(Profile profile)
         var retained = next.Where(pair => owners.TryGetValue(pair.Key, out int old) && old == pair.Value)
             .Select(pair => pair.Key).ToHashSet();
         levels.RemoveOld(retained);
+        // The initial enumeration includes apps already playing when the mixer
+        // starts or a profile changes. Never turn those up as a side effect.
+        if (enumerated && faders != null)
+        {
+            long now = Environment.TickCount64;
+            foreach (var (id, channel) in next)
+                if (!owners.ContainsKey(id) && faders.Level(profile, channel, now) is int value)
+                    levels.OnLaunch(id, value);
+        }
+        enumerated = true;
         foreach (var id in pendingMute.Keys.Where(id => !retained.Contains(id)).ToArray()) pendingMute.Remove(id);
         owners = next;
         available = sessions.Select(s => s.Exe).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToArray();

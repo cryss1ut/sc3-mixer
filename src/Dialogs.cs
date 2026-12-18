@@ -57,7 +57,7 @@ internal class ToolWindow : Window
         return b;
     }
 
-    protected void Actions(string primary, Action apply, bool cancel = true)
+    protected void Actions(string primary, Action apply, bool cancel = true, bool defaultAccept = true)
     {
         if (cancel)
         {
@@ -66,7 +66,7 @@ internal class ToolWindow : Window
             Buttons.Children.Add(back);
         }
         var accept = Button(primary, apply);
-        accept.IsDefault = true;
+        accept.IsDefault = defaultAccept;
         accept.Background = accent;
         accept.Foreground = (Brush)FindResource("OnAccent");
         accept.Margin = new(0);
@@ -287,8 +287,18 @@ internal sealed class MonitorWindow : ToolWindow
     private readonly ProgressBar[] bars = new ProgressBar[4];
     private readonly TextBlock[] values = new TextBlock[4];
 
+    private readonly TextBlock history = new() { Margin = new(0, 9, 0, 0), TextWrapping = TextWrapping.Wrap, FontSize = 13 };
+    private readonly TextBlock endpoint = new() { Margin = new(0, 5, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+    internal void Diagnostics(Strip? output, int usb, int audio)
+    {
+        history.Text = Tr("UpdateGaps", usb, audio);
+        endpoint.Text = output?.OutputName == null ? Tr("NoOutput") :
+            $"{output.OutputName}   ·   {output.Level}%{(output.Muted ? "   ·   Mute" : "")}";
+        endpoint.ToolTip = endpoint.Text;
+    }
+
     internal MonitorWindow() : base(Tr("UsbTest"),
-        Tr("UsbTestHint"), 556, 504)
+        Tr("UsbTestHint"), 588, 556)
     {
         Add(info, Dock.Top);
         Actions(Tr("Done"), Close, false);
@@ -306,7 +316,9 @@ internal sealed class MonitorWindow : ToolWindow
         }
         stack.Children.Add(switches);
         stack.Children.Add(deckStatus);
-        Body.Children.Add(stack);
+        stack.Children.Add(history);
+        stack.Children.Add(endpoint);
+        Body.Children.Add(new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
     }
     internal void Update(Reading r)
     {
@@ -316,7 +328,7 @@ internal sealed class MonitorWindow : ToolWindow
         deckStatus.Text = r.Extension is { } ext
             ? $"{ext.Model}   ·   {ext.Sequence}   ·   " +
               (DeckSync.Identify(ext.Key) is Pad pad ? $"{Binding.Names[(int)pad]} ({ext.Key})" : "—") +
-              $"   ·   LED {Convert.ToString(ext.Mask, 2).PadLeft(4, '0')}"
+              (ext.CustomActive ? "   ·   RGB × 12" : $"   ·   LED {Convert.ToString(ext.Mask, 2).PadLeft(4, '0')}")
             : Tr("NoExtension");
         info.Foreground = r.Link == Link.Patched ? accent : (Brush)FindResource("Warning");
         for (int i = 0; i < 4; i++)

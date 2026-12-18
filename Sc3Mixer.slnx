@@ -2,5 +2,6 @@
   <Project Path="src/Sc3Mixer.csproj" />
   <Project Path="patcher/Sc3FirmwarePatcher.csproj" />
   <Project Path="tests/Checks.csproj" />
+  <Project Path="publisher/Sc3Release.csproj" />
   <Project Path="diagnostics/Sc3Identity.csproj" />
 </Solution>

@@ -50,6 +50,8 @@ static class Logic
     {
         Directory.CreateDirectory(".build");
         TestLaunchOptions();
+        BackupChecks.Run();
+        UpdateChecks.Run().GetAwaiter().GetResult();
         ActionChecks.Run();
         const byte fc = Sc3Device.Four;
         var frame = new byte[] { 0, 0xA5, 0x5A, fc, 5, 255, 31, 0, 1, 21, 0x16 };
@@ -69,6 +71,7 @@ static class Logic
         TestButtonReports(profile);
         TestPanelReports(profile);
         TestK3Faders(profile);
+        LightingChecks.Run();
         TestMaster(profile);
         MasterMuteCheck.Run(profile);
         SessionMixChecks.Run(profile);
@@ -203,7 +206,8 @@ static class Logic
         public string Name => "Test";
         public int Level { get; set; } = 38;
         public bool Muted { get; set; }
-        public float Peak() => 0;
+        public float Signal { get; init; }
+        public float Peak() => Signal;
     }
 
     private static void TestMaster(Profile profile)

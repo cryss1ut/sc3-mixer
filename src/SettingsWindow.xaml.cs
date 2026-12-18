@@ -8,6 +8,8 @@ public partial class SettingsWindow : Window
     private readonly Palette initial = Appearance.Current;
     private readonly string file, languageFile;
     internal string ChosenLanguage => LanguageChoice.SelectedValue as string ?? Preference;
+    internal bool AnimateDeck => DeckAnimation.IsChecked == true;
+    private string AnimationPath => Path.Combine(SettingsDirectory, Appearance.AnimationFile);
     private readonly LaunchOptions initialLaunch;
     internal LaunchOptions Launch => new(AutoStart.IsEnabled ? AutoStart.IsChecked : null, CloseToTray.IsChecked == true);
 
@@ -35,7 +37,7 @@ public partial class SettingsWindow : Window
     };
 
     internal SettingsWindow(Profile? profile = null, string? name = null, string? file = null,
-        LaunchOptions? launch = null)
+        LaunchOptions? launch = null, Library? saved = null, bool hasLightDraft = false)
     {
         this.file = file ?? Appearance.FilePath;
         languageFile = Path.Combine(Path.GetDirectoryName(this.file)!, "language.txt");
@@ -54,6 +56,17 @@ public partial class SettingsWindow : Window
             : Tr("StartupUnavailable");
         CloseToTray.IsChecked = initialLaunch.CloseToTray;
         original = profile ?? Profile.Default;
+        string selected = name ?? Tr("DefaultProfile");
+        var library = saved ?? new Library(selected, new() { [selected] = original });
+        var login = saved == null ? initialLaunch.AutoStart : LaunchOptions.Load(anyCopy: true).AutoStart;
+        var updates = UpdatePreferences.Load(SettingsDirectory);
+        DeckAnimation.IsChecked = Appearance.LoadAnimation(AnimationPath);
+        stored = new(library, initial.Id, Preference, initialLaunch.CloseToTray, login, updates, AnimateDeck);
+        AutoUpdates.IsChecked = updates.Automatic;
+        UpdateChannel.SelectedIndex = updates.IncludeBeta ? 1 : 0;
+        InstalledVersion.Text = "v" + GitHubUpdates.Installed;
+        hasDraft = hasLightDraft;
+        FolderButton.ToolTip = SettingsDirectory;
         ProfileTitle.Text = Tr("ProfileLabel", name ?? Tr("DefaultProfile"));
         SourceChoice.ItemsSource = Sources.Select(s => s.Title).ToArray();
         LockDeck.IsChecked = original.LockDeck;
@@ -71,7 +84,6 @@ public partial class SettingsWindow : Window
             var tile = new RadioButton
             {
                 DataContext = palette,
-                GroupName = "Theme",
                 IsChecked = palette == initial,
                 Style = (Style)FindResource("ThemeTile")
             };
@@ -153,7 +165,8 @@ public partial class SettingsWindow : Window
 
     internal bool SavePreferences()
     {
-        bool themeSaved = false, languageSaved = false;
+        bool themeSaved = false, languageSaved = false, updatesSaved = false, animationSaved = false;
+        string updatesFile = Path.Combine(SettingsDirectory, UpdatePreferences.Name);
         string errorKey = "ThemeSaveFailed";
         try
         {
@@ -168,6 +181,18 @@ public partial class SettingsWindow : Window
                 SaveLanguage(languageFile, ChosenLanguage);
                 languageSaved = true;
             }
+            if (UpdateChoice != stored.Updates)
+            {
+                errorKey = "UpdatePrefsError";
+                UpdatePreferences.Save(updatesFile, UpdateChoice);
+                updatesSaved = true;
+            }
+            if (AnimateDeck != stored.AnimateDeck)
+            {
+                errorKey = "AnimationSaveFailed";
+                Appearance.SaveAnimation(AnimationPath, AnimateDeck);
+                animationSaved = true;
+            }
             errorKey = "LaunchSaveFailed";
             Launch.SaveChanges(initialLaunch);
             return true;
@@ -175,6 +200,22 @@ public partial class SettingsWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
             SaveError.Text = Tr(errorKey);
+            if (animationSaved)
+            {
+                try { Appearance.SaveAnimation(AnimationPath, stored.AnimateDeck ?? true); }
+                catch (Exception rollback) when (rollback is IOException or UnauthorizedAccessException)
+                {
+                    SaveError.Text = Tr("AnimationSaveFailed");
+                }
+            }
+            if (updatesSaved)
+            {
+                try { UpdatePreferences.Save(updatesFile, stored.Updates!); }
+                catch (Exception rollback) when (rollback is IOException or UnauthorizedAccessException)
+                {
+                    SaveError.Text = Tr("UpdatePrefsError");
+                }
+            }
             if (themeSaved)
             {
                 try { Appearance.Save(file, initial); }

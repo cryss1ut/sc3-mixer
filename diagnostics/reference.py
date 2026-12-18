@@ -1,4 +1,4 @@
-"""Reproduce the two offline comparison hashes using the existing V22 tools.
+"""Reproduce the offline comparison hashes using the existing V22 tools.
 
 Run from the project root. Only pre-verified local images are accepted.
 No USB access. This script stores no firmware or vendor labels.
@@ -32,9 +32,10 @@ for relative, expected in images.items():
     labels = [data[i:i+25].rstrip(b" \x00") for i in range(0xD4508, 0xD4A4E, 25)]
     if len(labels) != 54 or not all(re.fullmatch(rb"[1-4]:[ -~]+", name) for name in labels):
         sys.exit("Unexpected effect table format.")
-    configuration = data[0xDABAC:0xDABAC+250]
-    if not configuration.startswith(bytes.fromhex("09 02 FA 00 05")):
-        sys.exit("Unexpected configuration header.")
     print(path.name)
     print("Labels:", hashlib.sha256(b"\n".join(labels)).hexdigest().upper())
-    print("USB configuration:", hashlib.sha256(configuration).hexdigest().upper())
+    for offset, size in ((0xDABAC, 250), (0xDA7CC, 273)):
+        configuration = data[offset:offset+size]
+        if not configuration.startswith(b"\x09\x02" + size.to_bytes(2, "little") + b"\x05"):
+            sys.exit("Unexpected configuration header.")
+        print(f"USB configuration ({size} bytes):", hashlib.sha256(configuration).hexdigest().upper())

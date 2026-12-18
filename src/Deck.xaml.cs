@@ -9,7 +9,8 @@ namespace Sc3Mixer;
 public partial class Deck : UserControl
 {
     private readonly Dictionary<Pad, Button> keys = [];
-    private readonly Dictionary<Pad, Brush> nativeColor = [];
+    private readonly SolidColorBrush[] rims = new SolidColorBrush[12];
+    private readonly SolidColorBrush[] diffusers = new SolidColorBrush[12];
     private readonly Dictionary<Pad, TextBlock> symbols = [];
     private readonly Slider[] faders = new Slider[4];
     private readonly Border[] guards = new Border[4];
@@ -27,6 +28,8 @@ public partial class Deck : UserControl
     internal static readonly string[] Colors = ["#FF9AF3", "#FF98BA", "#FFAFAD", "#FFCC8F"];
     private static readonly Brush[] VU = [Paint("#71F85F"), Paint("#FFB327"), Paint("#FF315B")];
     private static readonly Brush Off = Paint("#424348");
+    private static readonly Brush DarkFace = Paint("#202024");
+    private static readonly Brush PowerFace = Paint("#FFD499");
     private static readonly Brush MutedFace = Paint("#443047");
 
     private static Brush Paint(string value)
@@ -52,17 +55,19 @@ public partial class Deck : UserControl
 
     private void Key(Pad pad, string title, double x, double y, double w, double h, string color, bool solid = false)
     {
-        var brush = Paint(color);
+        var led = (Color)ColorConverter.ConvertFromString(color);
+        var rim = rims[(int)pad] = new SolidColorBrush(led);
+        var diffuser = diffusers[(int)pad] = new SolidColorBrush(Diffuse(led, solid));
         var button = Put(new Button
         {
             Width = w,
             Height = h,
-            Background = solid ? brush : Paint("#202024"),
-            BorderBrush = brush,
-            Foreground = solid ? Paint("#29232E") : Paint("#FAFBFF"),
+            Background = solid ? diffuser : DarkFace,
+            BorderBrush = rim,
+            Foreground = solid ? Brushes.Black : diffuser,
             Style = (Style)FindResource("Keycap"),
-            FontSize = solid ? 13 : 14,
-            FontWeight = FontWeights.Medium
+            FontSize = 14,
+            FontWeight = solid ? FontWeight.FromOpenTypeWeight(350) : FontWeights.Medium
         }, x, y);
         if (pad is >= Pad.A and <= Pad.D)
         {
@@ -71,14 +76,13 @@ public partial class Deck : UserControl
             var symbol = new TextBlock
             {
                 FontSize = 12.5,
-                Foreground = brush,
                 FontFamily = new FontFamily("Segoe MDL2 Assets"),
                 VerticalAlignment = VerticalAlignment.Center
             };
             symbols[pad] = symbol;
             DockPanel.SetDock(symbol, Dock.Right);
             header.Children.Add(symbol);
-            header.Children.Add(new TextBlock { Text = "CUSTOM", FontSize = 11, Foreground = brush });
+            header.Children.Add(new TextBlock { Text = "CUSTOM", FontSize = 11 });
             stack.Children.Add(header);
             stack.Children.Add(new TextBlock { Text = title, FontSize = 23, TextAlignment = TextAlignment.Center, Margin = new(0, -2, 0, 3) });
             button.Content = stack;
@@ -87,11 +91,9 @@ public partial class Deck : UserControl
         if (pad == Pad.Lights)
         {
             button.FontFamily = new FontFamily("Segoe MDL2 Assets");
-            button.Foreground = brush;
             button.FontSize = 25;
         }
         keys[pad] = button;
-        nativeColor[pad] = button.Background;
         AutomationProperties.SetName(button, Binding.Names[(int)pad]);
         button.Click += (_, _) => Press?.Invoke(pad, false);
         button.PreviewMouseRightButtonDown += (_, e) => { e.Handled = true; Press?.Invoke(pad, true); };
@@ -128,6 +130,7 @@ public partial class Deck : UserControl
             for (int i = 0; i < 9; i++)
             {
                 var led = Bar(407 + (side == 0 ? -1 : 1) * (20 + i * 20.8), 49, 10, 18, "#424348", 6);
+                led.SetResourceReference(ToolTipProperty, "Text.MeterUnavailable");
                 leds[side, i] = led;
             }
         for (int i = 0; i < 4; i++) AddFader(i);
@@ -263,10 +266,12 @@ public partial class Deck : UserControl
         {
             var button = keys[pad];
             bool on = panel?.Active(pad) == true;
-            button.Background = on ? (pad == Pad.Power ? Paint("#FFD499") : Brushes.White) : nativeColor[pad];
-            button.Foreground = on ? Paint("#171C26") : Brushes.White;
+            // A live hardware indicator overrides the light behind the lettering.
+            bool power = on && pad == Pad.Power;
+            button.Background = power ? PowerFace : DarkFace;
+            button.Foreground = power ? Brushes.Black : on ? Brushes.White : diffusers[(int)pad];
+            button.BorderBrush = on ? Brushes.White : rims[(int)pad];
         }
-        keys[Pad.Lights].Foreground = panel?.Rgb == 0 ? Paint("#919CAF") : keys[Pad.Lights].BorderBrush;
     }
 
     internal void UpdatePositions(Profile profile, Reading reading, Snapshot? audio)
@@ -293,14 +298,72 @@ public partial class Deck : UserControl
         syncing = false;
     }
 
-    internal void Meter(int[] peaks, Snapshot? audio)
+    internal DeckMeters? DisplayedMeters { get; private set; }
+    private MeterMode? displayedRouting;
+    internal static Brush MeterInk(bool on, int segment) => on ? VU[segment < 5 ? 0 : segment < 7 ? 1 : 2] : Off;
+    private bool displayedHost;
+    internal void Meter(DeckMeters? meters, MeterMode? routing = null, bool host = false)
     {
-        // The two banks mirror Windows session peaks on each half of the deck.
+        // Channel assignments do not determine the SC3's input/output lights.
+        if (DisplayedMeters == meters && displayedRouting == routing && displayedHost == host) return;
+        bool connectionChanged = DisplayedMeters.HasValue != meters.HasValue || displayedRouting != routing || displayedHost != host;
+        displayedHost = host;
+        DisplayedMeters = meters;
+        displayedRouting = routing;
         for (int side = 0; side < 2; side++)
+            for (int i = 0; i < 9; i++)
+            {
+                if (connectionChanged)
+                    leds[side, i].SetResourceReference(ToolTipProperty,
+                        meters == null ? "Text.MeterUnavailable" :
+                        routing is > MeterMode.Native ? "Text.Layout" + routing :
+                        side == 0 ? "Text.MeterInput" : host ? "Text.MeterWindows" : "Text.MeterOutput");
+                leds[side, i].Background = MeterInk(meters?.IsLit(side, i) == true, i);
+            }
+    }
+
+    internal void OnMeterClick(Action open)
+    {
+        foreach (var led in leds)
         {
-            int Peak(int n) => audio?.Strips[channels[n]].Muted == true ? 0 : peaks[channels[n]];
-            int count = (Math.Max(Peak(side * 2), Peak(side * 2 + 1)) * 9 + 5) / 11;
-            for (int i = 0; i < 9; i++) leds[side, i].Background = i < count ? VU[i < 5 ? 0 : i < 7 ? 1 : 2] : Off;
+            led.Cursor = System.Windows.Input.Cursors.Hand;
+            led.MouseLeftButtonUp += (_, _) => open();
+        }
+    }
+
+    internal void LightPreview()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            faders[i].IsHitTestVisible = faders[i].Focusable = false;
+            guards[i].IsHitTestVisible = false;
+        }
+        foreach (var (pad, key) in keys) key.ToolTip = Binding.Names[(int)pad];
+    }
+
+    internal void SelectLights(int mask)
+    {
+        foreach (var (pad, key) in keys)
+            key.Tag = (mask & 1 << (int)pad) != 0 ? "selected" : null;
+    }
+
+    // Side lettering and the lower key faces let the LED color through. Keep
+    // enough ambient light for legibility without ever swapping text colors.
+    private static Color Diffuse(Color led, bool solid)
+    {
+        double luma = .2126 * led.R + .7152 * led.G + .0722 * led.B;
+        double floor = solid ? 127 : 160;
+        return luma >= floor ? led : Lighting.Mix(led, Brushes.White.Color, (floor - luma) / (255 - luma));
+    }
+
+    internal void Illuminate(Color[] colors)
+    {
+        for (int i = 0; i < rims.Length; i++)
+        {
+            var led = colors[i];
+            if (rims[i].Color == led) continue;
+            rims[i].Color = led;
+            diffusers[i].Color = Diffuse(led, (Pad)i is >= Pad.Mic and <= Pad.LineOut);
         }
     }
 
@@ -311,23 +374,15 @@ public partial class Deck : UserControl
 
     internal void ShowMute(Profile profile, Snapshot? audio)
     {
-        foreach (var (pad, symbol) in symbols)
-        {
-            // CUSTOM has a coloured rim and a dark face. Hardware LED commands only cover the bottom row.
-            var button = keys[pad];
-            bool muted = profile.Get(pad).IsMuted(audio);
-            button.BorderBrush = muted ? Brushes.White : symbol.Foreground;
-            button.Background = muted ? MutedFace : nativeColor[pad];
-        }
-        for (int i = 0; i < 4; i++)
-        {
-            Pad pad = Pad.Mic + i;
-            var binding = profile.Get(pad);
-            bool muted = binding.IsMuted(audio);
-            keys[pad].Background = keys[pad].BorderBrush = muted ? Brushes.White : nativeColor[pad];
-        }
+        foreach (var pad in symbols.Keys)
+            keys[pad].Background = profile.Get(pad).IsMuted(audio) ? MutedFace : DarkFace;
     }
 
-    internal void Flash(Pad pad) =>
-        keys[pad].BeginAnimation(OpacityProperty, new DoubleAnimation(.38, 1, TimeSpan.FromMilliseconds(270)));
+    internal void Flash(Pad pad)
+    {
+        var key = keys[pad];
+        if (key.IsLoaded && key.Template.FindName("PressRing", key) is Border ring)
+            ring.BeginAnimation(OpacityProperty, new DoubleAnimation(.95, 0, TimeSpan.FromMilliseconds(240))
+            { FillBehavior = FillBehavior.Stop });
+    }
 }

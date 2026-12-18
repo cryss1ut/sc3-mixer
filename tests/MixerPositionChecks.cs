@@ -33,13 +33,14 @@ internal static class MixerPositionChecks
             new(74,[],false),empty]
         };
         main.ShowSnapshot(active);
-        Verify(cards.Select(c => c.Percent.Text).SequenceEqual(["0%", "32%", "74%", "45%"]) &&
+        Verify(cards.Select(c => c.Percent.Text).SequenceEqual(["0%", "32%", "61%", "45%"]) &&
             cards[0].Mute.IsEnabled && cards[1].Activity.Text == Tr("Muted") &&
-            cards[2].Activity.Text == Tr("OnLaunch"),
-            "actual zero, muted sessions and user-requested pending levels take precedence");
+            cards[2].Activity.Text == Tr("FaderPreview"),
+            "live zero and mute take precedence, absent apps preview the launch fader");
         main.ShowReading(Reading.Offline("offline"));
-        Verify(cards[3].Percent.Text == "—" && cards[3].Level.Value == 0 && cards[1].Level.Value == 32,
-            "disconnect clears only the fader preview");
+        Verify(cards[3].Percent.Text == "—" && cards[3].Level.Value == 0 && cards[1].Level.Value == 32 &&
+            cards[2].Percent.Text == "74%" && cards[2].Activity.Text == Tr("OnLaunch"),
+            "disconnect clears only the fader preview and restores the pending value");
         main.ShowReading(reading with { Generation = reading.Generation + 1, Slots = [22, 17, 9, 20] });
         Verify(cards[3].Percent.Text == "71%" && cards[0].Percent.Text == "0%",
             "reconnect refreshes the resting fader without overriding an active zero");

@@ -46,21 +46,33 @@
                         <Path Stroke="{DynamicResource OnAccent}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 2,7 V 13 M 7,3 V 17 M 12,0 V 20 M 17,5 V 15 M 22,8 V 12"/>
                     </Border>
-                    <TextBlock Text="SC3 Mixer" FontSize="20" FontWeight="SemiBold" Margin="11,0,12,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BrandTitle" Text="SC3 Mixer" FontSize="20" FontWeight="SemiBold" Margin="11,0,12,0" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,7,0,0">
-                    <RadioButton x:Name="DeckTab" GroupName="Page" Style="{StaticResource PageTab}" WindowChrome.IsHitTestVisibleInChrome="True"
+                    <RadioButton x:Name="DeckTab" Style="{StaticResource PageTab}" WindowChrome.IsHitTestVisibleInChrome="True"
                                  AutomationProperties.Name="{DynamicResource Text.Deck}" IsChecked="True">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xECA5;" Margin="0,0,8,0"/>
                             <TextBlock Text="{DynamicResource Text.Deck}"/>
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="MixerTab" GroupName="Page" Style="{StaticResource PageTab}" WindowChrome.IsHitTestVisibleInChrome="True"
+                    <RadioButton x:Name="MixerTab" Style="{StaticResource PageTab}" WindowChrome.IsHitTestVisibleInChrome="True"
                                  AutomationProperties.Name="{DynamicResource Text.Mixer}">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE9E9;" Margin="0,0,8,0"/>
                             <TextBlock Text="{DynamicResource Text.Mixer}"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="LightingTab" Style="{StaticResource PageTab}" WindowChrome.IsHitTestVisibleInChrome="True"
+                                 AutomationProperties.Name="{DynamicResource Text.Lighting}" Checked="ShowLightingPage">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                            <Ellipse Width="15" Height="15" StrokeThickness="3" Margin="0,0,8,0">
+                                <Ellipse.Stroke><LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
+                                    <GradientStop Color="#44DACA"/><GradientStop Color="#A98AFF" Offset=".45"/>
+                                    <GradientStop Color="#FF7CAE" Offset=".76"/><GradientStop Color="#FFBE78" Offset="1"/>
+                                </LinearGradientBrush></Ellipse.Stroke>
+                            </Ellipse>
+                            <TextBlock Text="{DynamicResource Text.Lighting}"/>
                         </StackPanel>
                     </RadioButton>
                     <Button x:Name="AppsButton" Style="{StaticResource Quiet}" Height="36" Padding="10,0,12,0" Margin="0,0,0,7" Click="Routing"
@@ -72,9 +84,9 @@
                     </Button>
                 </StackPanel>
                 <Button Grid.Column="2" x:Name="Profiles" HorizontalAlignment="Right" Margin="64,0,0,0" MaxWidth="225" Height="36"
-                        Click="Manage" Padding="11,0,13,0" Background="{DynamicResource Raised}" WindowChrome.IsHitTestVisibleInChrome="True">
+                        Click="Manage" Padding="9,0,9,0" Background="{DynamicResource Raised}" WindowChrome.IsHitTestVisibleInChrome="True">
                     <DockPanel>
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE77B;" FontSize="15" Margin="0,0,9,0"/>
+                        <TextBlock x:Name="ProfileGlyph" Style="{StaticResource Icon}" Text="&#xE77B;" FontSize="15" Margin="0,0,9,0"/>
                         <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE70D;" FontSize="11" Margin="12,0,0,0"/>
                         <TextBlock x:Name="ProfileName" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
@@ -95,6 +107,8 @@
                 </StackPanel>
             </Grid>
         </Border>
+        <Button x:Name="UpdateNotice" DockPanel.Dock="Top" Margin="24,9,24,0" Padding="12,7" Visibility="Collapsed"
+                Background="{DynamicResource Tint}" Foreground="{DynamicResource Accent}" Click="OpenUpdate"/>
         <Grid Margin="24,0,24,14">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
@@ -105,6 +119,7 @@
                     <Style TargetType="Grid">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsChecked,ElementName=MixerTab}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsChecked,ElementName=LightingTab}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Grid.Style>
@@ -149,6 +164,7 @@
                                     <TextBlock Text="{DynamicResource Text.DeviceState}" Style="{StaticResource FieldLabel}"/>
                                     <TextBlock x:Name="PanelValue" FontSize="23" FontWeight="SemiBold"/>
                                     <TextBlock x:Name="PanelHelp" TextWrapping="Wrap" Margin="0,16,0,0" LineHeight="21"/>
+                                    <Button x:Name="EditLighting" Content="{DynamicResource Text.Lighting}" Visibility="Collapsed" Click="OpenLighting" Margin="0,12,0,0" Height="38"/>
                                     <TextBlock x:Name="PanelLink" TextWrapping="Wrap" FontSize="13" Margin="0,12,0,0" LineHeight="19" Foreground="{DynamicResource Hint}"/>
                                 </StackPanel>
                                 <StackPanel x:Name="AssignmentPanel">
@@ -185,17 +201,43 @@
                     <Style TargetType="Grid">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsChecked,ElementName=DeckTab}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsChecked,ElementName=LightingTab}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Grid.Style>
                 <UniformGrid Columns="4" x:Name="Cards" Margin="-5,0"/>
             </Grid>
+            <ContentControl x:Name="LightingHost" Margin="0,17,0,14" Focusable="False"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsChecked,ElementName=LightingTab}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
             <Border Grid.Row="1" BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="{DynamicResource Text.TestUsb}" Click="Inspect" Style="{StaticResource Quiet}" FontSize="13" Padding="12,7" Margin="0,0,-10,0"/>
                     <Button DockPanel.Dock="Right" x:Name="StopMacro" Visibility="Collapsed" Click="CancelMacro"
                             Content="{DynamicResource Text.StopMacro}" Margin="8,0,0,0" Padding="10,6" FontSize="13" Foreground="{DynamicResource Danger}"/>
                     <TextBlock DockPanel.Dock="Right" x:Name="AudioInfo" Margin="12,0,12,0" Foreground="{DynamicResource Hint}" FontSize="13" MaxWidth="232" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <CheckBox DockPanel.Dock="Right" x:Name="DeckLights" Margin="12,0" VerticalAlignment="Center"
+                              Content="{DynamicResource Text.DeckLights}" FontSize="13" ToolTip="{DynamicResource Text.DeckAnimationHint}"
+                              AutomationProperties.Name="{DynamicResource Text.DeckAnimation}" Click="ToggleDeckLights">
+                        <CheckBox.Style>
+                            <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsChecked,ElementName=DeckTab}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </CheckBox.Style>
+                    </CheckBox>
                     <Ellipse x:Name="StatusLight" Fill="{DynamicResource Hint}" Width="8" Height="8" Margin="1,0,9,0"/>
                     <TextBlock x:Name="Connection" Text="{DynamicResource Text.SearchingSC3}" FontSize="13" Foreground="{DynamicResource Hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="RecentAction" Margin="20,0,0,0" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis"/>

@@ -4,7 +4,8 @@ namespace Sc3Mixer;
 
 internal enum Link { Missing, Stock, Patched, Unknown }
 internal sealed record Reading(Link Link, int[] Slots, string Message, int Generation = 0,
-    bool? MicMuted = null, bool? LineMuted = null, DeckReport? Extension = null, long SampledAt = 0)
+    bool? MicMuted = null, bool? LineMuted = null, DeckReport? Extension = null, long SampledAt = 0,
+    bool ZoneRejected = false)
 {
     internal static Reading Offline(string message) => new(Link.Missing, [-1, -1, -1, -1], message);
     internal static Reading Decode(int[]? four, int[]? single, bool seenLive)
@@ -19,8 +20,14 @@ internal sealed record Reading(Link Link, int[] Slots, string Message, int Gener
 
 internal static class HidMonitor
 {
+    // Only older builds infer button presses from changes in gain.
+    internal static bool NeedGains(DeckReport? report, bool inspect) => report == null || inspect;
+    internal const int ExtendedPeriodMs = 40;
+
     internal static void Run(Action<Reading> send, CancellationToken token, Func<int>? indicators = null,
-        Func<NativeCommand?>? take = null, Func<int>? holdMask = null)
+        Func<NativeCommand?>? take = null, Func<int>? holdMask = null, Func<bool>? inspect = null,
+        Func<byte[]?>? lighting = null, Func<MeterMode>? meterMode = null, Func<byte>? hostLevel = null,
+        Func<int>? zoneRevision = null)
     {
         int generation = 0;
         while (!token.IsCancellationRequested)
@@ -35,26 +42,32 @@ internal static class HidMonitor
                 int[]? four = null;
                 while (!token.IsCancellationRequested)
                 {
+                    long start = Environment.TickCount64;
                     if (live || Environment.TickCount64 >= nextProbe)
                     {
-                        four = device.ReadDeck(indicators?.Invoke() ?? -1, take?.Invoke(), generation, holdMask?.Invoke() ?? 0);
+                        four = device.ReadDeck(indicators?.Invoke() ?? -1, take?.Invoke(), generation, holdMask?.Invoke() ?? 0,
+                            lighting?.Invoke(), meterMode?.Invoke() ?? MeterMode.Native, hostLevel?.Invoke() ?? 0,
+                            zoneRevision?.Invoke() ?? 0);
                         live |= four != null && (four is not [1, 2, 3, 4] || device.Extension != null);
                         nextProbe = Environment.TickCount64 + 750;
                     }
                     long sample = Environment.TickCount64;
-                    var single = Sc3Device.Positions(Sc3Device.LineIn, device.Query(Sc3Device.LineIn));
+                    bool gains = NeedGains(device.Extension, inspect?.Invoke() == true);
+                    var single = gains ? Sc3Device.Positions(Sc3Device.LineIn, device.Query(Sc3Device.LineIn)) : null;
                     var reading = Reading.Decode(four, live ? null : single, live);
                     if (reading.Link == Link.Patched)
                     {
-                        var adc = device.Query(Sc3Device.MicAdc);
+                        var adc = gains ? device.Query(Sc3Device.MicAdc) : null;
                         reading = reading with
                         {
                             MicMuted = SwitchEdge.Mic(adc, device.Extension?.Jacks?.Mic ?? reading.Slots[1]),
                             LineMuted = SwitchEdge.Line(single, device.Extension?.Jacks?.LineIn ?? reading.Slots[3]),
                             Extension = device.Extension,
+                            ZoneRejected = device.ZoneRejected,
                             Message = device.Extension switch
                             {
-                                { Ticks: > 0, Jacks: { } j } => j.Held == 0 ? Tr("K3Faders") : Tr("K3Held"),
+                                { Zones: true } when device.ZoneRejected => Tr("ZoneRejected"),
+                                { Ticks: > 0, Jacks: { } j } => Tr(j.Held == 0 ? "K3Faders" : "K3Held").Replace("K3", device.Extension.Model),
                                 { Ticks: > 0, Panel: not null } => Tr("PanelFaders"),
                                 { Ticks: > 0 } => Tr("ButtonFaders"),
                                 { } ext => Tr("NativeFaders", ext.Model),
@@ -71,7 +84,12 @@ internal static class HidMonitor
                         send(reading with { Generation = generation, SampledAt = sample });
                         failures = 0;
                     }
-                    if (reading.Link != Link.Patched) token.WaitHandle.WaitOne(26);
+                    if (device.Extension != null)
+                    {
+                        int delay = (int)Math.Max(0, ExtendedPeriodMs - (Environment.TickCount64 - start));
+                        if (delay > 0) token.WaitHandle.WaitOne(delay);
+                    }
+                    else if (reading.Link != Link.Patched) token.WaitHandle.WaitOne(26);
                 }
             }
             catch (Exception ex) when (ex is IOException or Win32Exception)
@@ -113,7 +131,29 @@ internal sealed class SwitchEdge
     }
 }
 
-// Use the initial position as a baseline, so startup or reconnect never changes audio.
+// Only a newly detected application session may use a resting fader. Requiring
+// two recent samples keeps a stale position or one ADC spike out of the mix.
+internal sealed record LaunchFaders(Reading? Previous, Reading Latest)
+{
+    internal int? Level(Profile profile, int channel, long now)
+    {
+        var c = profile.Channels[channel];
+        if (Previous is not { } before || c.Master ||
+            before.Link != Latest.Link || before.Generation != Latest.Generation ||
+            before.Extension?.Version != Latest.Extension?.Version ||
+            now - Latest.SampledAt is < 0 or > 350 || Latest.SampledAt - before.SampledAt is <= 0 or > 350 ||
+            !profile.Mode.Resolve(Latest.Link).Uses(c)) return null;
+        int slot = c.Slot, step = Latest.Slots[slot];
+        static bool Seen(Reading reading, int slot) =>
+            reading.Extension?.Jacks is not { } jacks || (jacks.Seen & (1 << slot)) != 0;
+        return step is >= 0 and <= 31 && step == before.Slots[slot] && Seen(before, slot) && Seen(Latest, slot)
+            ? Scale(step, c.Limit) : null;
+    }
+
+    internal static int Scale(int step, int limit) => (step * limit + 15) / 31;
+}
+
+// Use the initial position as a baseline, so reconnect never changes active sessions.
 // The median rejects one-frame spikes without waiting for the end of a drag.
 internal sealed class Movement
 {
@@ -156,7 +196,7 @@ internal sealed class Movement
             previous[slot] = value;
             if (applied[slot] == step) continue;
             applied[slot] = step;
-            set(i, (step * channel.Limit + 15) / 31);
+            set(i, LaunchFaders.Scale(step, channel.Limit));
         }
     }
 }

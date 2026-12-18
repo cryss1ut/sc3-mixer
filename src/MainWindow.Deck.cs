@@ -21,6 +21,7 @@ public partial class MainWindow
         holdMask = Profile.HoldMask;
         indicators = DeckSync.Lights(Profile, snapshot);
         ConsoleDeck.ShowMute(Profile, snapshot);
+        RenderLights();
     }
     private readonly TextBlock[] titles = new TextBlock[4], numbers = new TextBlock[4], subtitles = new TextBlock[4];
     private readonly Border[,] bars = new Border[4, 11];
@@ -163,11 +164,13 @@ public partial class MainWindow
 
     internal void ShowMeters(int[] peaks)
     {
-        ConsoleDeck.Meter(peaks, snapshot);
+        lightLevels = peaks;
+        UpdateHostLevel();
+        lightingEditor?.Meters(peaks, snapshot);
         for (int i = 0; i < 4; i++)
         {
             int ch = ChannelIndex(i);
-            int level = snapshot?.Strips[ch].Muted == true ? 0 : peaks[ch];
+            int level = MeterSignal.Channel(snapshot, peaks, ch);
             int old = lastPeaks[i];
             if (level == old) continue;
             for (int j = 0; j < 11; j++)
@@ -181,7 +184,7 @@ public partial class MainWindow
     {
         Volatile.Write(ref uiAlive, Environment.TickCount64);
         ConsoleDeck.UpdatePositions(Profile, r, snapshot);
-        if (paused || !Profile.Mode.SupportsDeck() || r.Link != Link.Patched)
+        if (!Profile.Mode.SupportsDeck() || r.Link != Link.Patched)
         {
             micEdge.Reset();
             lineEdge.Reset();
@@ -189,6 +192,19 @@ public partial class MainWindow
             return;
         }
         var key = sync.Accept(r);
+        if (key is Pad pressed)
+        {
+            lightPlayer.Press(pressed);
+            if (pressed == Pad.Lights && r.Extension?.Zones == true) SuspendZones();
+        }
+        // A modal dialog suppresses actions, but the physical RGB key still
+        // returns lighting control to the device.
+        if (paused)
+        {
+            micEdge.Reset();
+            lineEdge.Reset();
+            return;
+        }
         if (r.Extension != null)
         {
             // Never combine a reported button press with the inferred gain edge.
@@ -331,6 +347,7 @@ public partial class MainWindow
             library = next;
             hotkeys.Update(Profile);
             ConsoleDeck.RefreshKeys(Profile);
+            ResetLightingPage(keepDraft: true);
             UpdateLamps();
             SelectPad(selected);
             Notice.Text = Tr("Saved") + library.Selected;
@@ -353,6 +370,7 @@ public partial class MainWindow
     {
         if (!Binding.Assignable(pad) || paused || stop.IsCancellationRequested) return;
         var binding = Profile.Get(pad);
+        lightPlayer.Press(pad);
         ConsoleDeck.Flash(pad);
         string label = $"{(source == "Deck" ? Tr("Deck") : source)}   ·   {binding.Describe(Profile)}";
         if (binding.Custom)

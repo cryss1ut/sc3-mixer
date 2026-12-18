@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Sc3Mixer" Style="{StaticResource Shell}"
         Title="{DynamicResource Text.Settings}" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
-        Width="654" Height="948">
+        Width="674" Height="714">
     <Window.Resources>
         <Style TargetType="RadioButton" x:Key="ThemeTile">
             <Setter Property="Cursor" Value="Hand"/>
@@ -57,22 +57,64 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <BooleanToVisibilityConverter x:Key="TabVisibility"/>
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="Description" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="LineHeight" Value="19"/>
+            <Setter Property="Foreground" Value="{DynamicResource Hint}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="Group" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Surface}"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="CornerRadius" Value="13"/>
+        </Style>
     </Window.Resources>
-    <DockPanel Margin="24,14,24,21">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,-12,16">
+    <DockPanel Margin="26,14,26,20">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,-12,16" KeyboardNavigation.TabIndex="4" KeyboardNavigation.TabNavigation="Local">
             <local:CaptionButtons x:Name="WindowButtons" DockPanel.Dock="Right"/>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="4,0,16,0">
-                <TextBlock Style="{StaticResource Icon}" FontSize="16" Text="&#xE774;" VerticalAlignment="Center"/>
-                <TextBlock Text="{DynamicResource Text.Language}" Foreground="{DynamicResource Hint}"
-                           FontSize="13" VerticalAlignment="Center" Margin="8,0,10,0"/>
-                <ComboBox x:Name="LanguageChoice" SelectedValuePath="Code" Width="157" Height="36"
-                          WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{DynamicResource Text.LanguageHint}"
-                          AutomationProperties.Name="{DynamicResource Text.Language}"
-                          AutomationProperties.HelpText="{DynamicResource Text.LanguageHint}"/>
-            </StackPanel>
             <TextBlock Text="{DynamicResource Text.Settings}" FontWeight="SemiBold" FontSize="22" VerticalAlignment="Center"/>
         </DockPanel>
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+        <Border DockPanel.Dock="Top" CornerRadius="11" Background="{DynamicResource Surface}" Padding="4" Margin="0,0,0,19"
+                KeyboardNavigation.TabIndex="0" KeyboardNavigation.TabNavigation="Once">
+            <UniformGrid Rows="1" KeyboardNavigation.DirectionalNavigation="Cycle">
+                <RadioButton x:Name="GeneralPage" Style="{StaticResource Choice}" IsChecked="True"
+                             AutomationProperties.Name="{DynamicResource Text.GeneralPage}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" FontSize="15" Text="&#xE713;" Margin="0,0,8,0"/>
+                        <TextBlock Text="{DynamicResource Text.GeneralPage}"/>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="DeckPage" Style="{StaticResource Choice}"
+                             AutomationProperties.Name="{DynamicResource Text.DevicePage}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" FontSize="15" Text="&#xE9E9;" Margin="0,0,8,0"/>
+                        <TextBlock Text="{DynamicResource Text.DevicePage}"/>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="UpdatesPage" Style="{StaticResource Choice}"
+                             AutomationProperties.Name="{DynamicResource Text.Updates}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" FontSize="15" Text="&#xE895;" Margin="0,0,8,0"/>
+                        <TextBlock Text="{DynamicResource Text.Updates}"/>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="BackupPage" Style="{StaticResource Choice}"
+                             AutomationProperties.Name="{DynamicResource Text.TransferPage}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" FontSize="15" Text="&#xE8B7;" Margin="0,0,8,0"/>
+                        <TextBlock Text="{DynamicResource Text.TransferPage}"/>
+                    </StackPanel>
+                </RadioButton>
+            </UniformGrid>
+        </Border>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,15,0,0" KeyboardNavigation.TabIndex="3" KeyboardNavigation.TabNavigation="Local">
             <Button x:Name="SaveSettings" DockPanel.Dock="Right" Content="{DynamicResource Text.Save}" Style="{StaticResource Primary}" IsDefault="True" Click="Save" Margin="9,0,0,0"/>
             <Button DockPanel.Dock="Right" Content="{DynamicResource Text.Cancel}" IsCancel="True"/>
             <Grid Margin="0,0,12,0" VerticalAlignment="Center">
@@ -92,64 +134,147 @@
                 </TextBlock>
             </Grid>
         </DockPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <TextBlock Text="{DynamicResource Text.Theme}" FontSize="16" FontWeight="SemiBold"/>
-            <TextBlock Text="{DynamicResource Text.ThemeHint}" Foreground="{DynamicResource Hint}" FontSize="13" Margin="0,4,0,10"/>
-            <UniformGrid x:Name="Themes" Rows="1" Margin="-5,0"/>
-            <Border Height="1" Background="{DynamicResource Edge}" Margin="0,13,0,11"/>
-            <DockPanel Margin="0,0,0,10">
-                <TextBlock Text="{DynamicResource Text.Startup}" FontSize="16" FontWeight="SemiBold"/>
-                <TextBlock Text="{DynamicResource Text.AllProfiles}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                           Foreground="{DynamicResource Hint}" FontSize="13"/>
-            </DockPanel>
-            <UniformGrid Columns="2">
-                <CheckBox x:Name="AutoStart" Content="{DynamicResource Text.StartWindows}" ToolTipService.ShowOnDisabled="True"/>
-                <CheckBox x:Name="CloseToTray" Content="{DynamicResource Text.CloseToTray}"/>
-            </UniformGrid>
-            <TextBlock Text="{DynamicResource Text.StartupHint}"
-                       Foreground="{DynamicResource Hint}" Margin="0,7,0,0" FontSize="13" TextWrapping="Wrap"/>
-            <Border Height="1" Background="{DynamicResource Edge}" Margin="0,13,0,11"/>
-            <DockPanel Margin="0,0,0,10">
-                <TextBlock Text="{DynamicResource Text.DeckControl}" FontSize="16" FontWeight="SemiBold"/>
-                <TextBlock x:Name="ProfileTitle" HorizontalAlignment="Right" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Hint}" FontSize="13"/>
-            </DockPanel>
-            <ComboBox x:Name="SourceChoice" AutomationProperties.Name="{DynamicResource Text.ControlSource}"
-                      AutomationProperties.HelpText="{Binding Text,ElementName=SourceDescription}"/>
-            <TextBlock x:Name="SourceDescription" FontSize="14" LineHeight="20" MinHeight="20"
-                       Margin="0,8,0,3" TextWrapping="Wrap"/>
-            <TextBlock x:Name="SourceStatus" FontSize="13" Foreground="{DynamicResource Hint}" Margin="0,0,0,14" TextWrapping="Wrap"/>
-            <CheckBox x:Name="LockDeck" Content="{DynamicResource Text.LockFaders}"/>
-            <TextBlock Text="{DynamicResource Text.LockFadersHint}"
-                       Margin="27,4,0,0" FontSize="13" Foreground="{DynamicResource Hint}" TextWrapping="Wrap"/>
-            <Border Height="1" Background="{DynamicResource Edge}" Margin="0,12,0,10"/>
-            <StackPanel x:Name="FaderSection">
-                <DockPanel>
-                    <Button x:Name="ShowLevels" Click="ToggleLevels" DockPanel.Dock="Right" Style="{StaticResource Quiet}"
-                            Foreground="{DynamicResource Accent}" FontSize="13" Padding="6,4" Margin="6,0,-6,0"
-                            Content="{DynamicResource Text.ShowLevels}" AutomationProperties.HelpText="{DynamicResource Text.LevelDetails}"/>
-                    <TextBlock Text="{DynamicResource Text.FaderControl}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                </DockPanel>
-                <TextBlock x:Name="JackHint" FontSize="13" LineHeight="19" TextWrapping="Wrap" Foreground="{DynamicResource Hint}" Margin="0,5,0,10"/>
-                <TextBlock x:Name="LevelHint" FontSize="13" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource Hint}"
-                           Margin="0,0,0,8" Text="{DynamicResource Text.ScaleHint}"/>
-                <StackPanel x:Name="JackChoices">
-                    <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Style.Triggers>
-                                <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".6"/></Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </StackPanel.Style>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Edge}" Height="1" Margin="0,12,0,0"/>
+        <Grid KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
+            <ScrollViewer x:Name="GeneralView" VerticalScrollBarVisibility="Auto" Focusable="False"
+                          Visibility="{Binding IsChecked,ElementName=GeneralPage,Converter={StaticResource TabVisibility}}">
+                <StackPanel Margin="2,2,2,4">
+                    <DockPanel>
+                        <ComboBox x:Name="LanguageChoice" DockPanel.Dock="Right" SelectedValuePath="Code" Width="218" Height="38"
+                                  WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{DynamicResource Text.LanguageHint}"
+                                  AutomationProperties.Name="{DynamicResource Text.Language}"
+                                  AutomationProperties.HelpText="{DynamicResource Text.LanguageHint}"/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" Margin="0,0,10,0" Foreground="{DynamicResource Hint}"/>
+                            <TextBlock Text="{DynamicResource Text.Language}" Style="{StaticResource SectionTitle}"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Text="{DynamicResource Text.Theme}" Style="{StaticResource SectionTitle}" Margin="0,19,0,0"/>
+                    <TextBlock Text="{DynamicResource Text.ThemeHint}" Style="{StaticResource Description}" Margin="0,4,0,11"/>
+                    <UniformGrid x:Name="Themes" Rows="1" Margin="-5,0"/>
+                    <CheckBox x:Name="DeckAnimation" Margin="0,17,0,0" Content="{DynamicResource Text.DeckAnimation}"
+                              AutomationProperties.HelpText="{DynamicResource Text.DeckAnimationHint}"/>
+                    <TextBlock Text="{DynamicResource Text.DeckAnimationHint}" Style="{StaticResource Description}" Margin="27,4,0,0"/>
+                    <Border Height="1" Background="{DynamicResource Edge}" Margin="0,18,0,15"/>
+                    <TextBlock Text="{DynamicResource Text.Startup}" Style="{StaticResource SectionTitle}"/>
+                    <CheckBox x:Name="AutoStart" Margin="0,14,0,0" Content="{DynamicResource Text.StartWindows}" ToolTipService.ShowOnDisabled="True"/>
+                    <CheckBox x:Name="CloseToTray" Margin="0,13,0,0" Content="{DynamicResource Text.CloseToTray}"/>
+                    <TextBlock Text="{DynamicResource Text.StartupHint}" Style="{StaticResource Description}" Margin="27,6,0,0"/>
                 </StackPanel>
-                <TextBlock x:Name="JackNote" TextWrapping="Wrap" FontSize="13" LineHeight="19" Margin="0,6,0,0"
-                           Foreground="{DynamicResource Hint}"/>
-            </StackPanel>
-            <Border Height="1" Background="{DynamicResource Edge}" Margin="0,10,0,9"/>
-            <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="{DynamicResource Hint}"
-                       Text="{DynamicResource Text.ClickHint}"/>
-        </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+            <ScrollViewer x:Name="DeckView" VerticalScrollBarVisibility="Auto" Focusable="False"
+                          Visibility="{Binding IsChecked,ElementName=DeckPage,Converter={StaticResource TabVisibility}}">
+                <StackPanel Margin="2,2,2,4">
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock Text="{DynamicResource Text.DeckControl}" FontSize="16" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="ProfileTitle" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Hint}" FontSize="13"/>
+                    </DockPanel>
+                    <ComboBox x:Name="SourceChoice" AutomationProperties.Name="{DynamicResource Text.ControlSource}"
+                              AutomationProperties.HelpText="{Binding Text,ElementName=SourceDescription}"/>
+                    <TextBlock x:Name="SourceDescription" FontSize="13" LineHeight="19"
+                               Margin="0,7,0,2" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="SourceStatus" FontSize="13" Foreground="{DynamicResource Hint}" Margin="0,0,0,14" TextWrapping="Wrap"/>
+                    <CheckBox x:Name="LockDeck" Content="{DynamicResource Text.LockFaders}" ToolTip="{DynamicResource Text.ClickHint}"/>
+                    <TextBlock Text="{DynamicResource Text.LockFadersHint}"
+                               Margin="27,4,0,0" FontSize="13" Foreground="{DynamicResource Hint}" TextWrapping="Wrap"/>
+                    <Border Height="1" Background="{DynamicResource Edge}" Margin="0,16,0,13"/>
+                    <StackPanel x:Name="FaderSection">
+                        <DockPanel>
+                            <Button x:Name="ShowLevels" Click="ToggleLevels" DockPanel.Dock="Right" Style="{StaticResource Quiet}"
+                                    Foreground="{DynamicResource Accent}" FontSize="13" Padding="6,4" Margin="6,0,-6,0"
+                                    Content="{DynamicResource Text.ShowLevels}" AutomationProperties.HelpText="{DynamicResource Text.LevelDetails}"/>
+                            <TextBlock Text="{DynamicResource Text.FaderControl}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock x:Name="JackHint" FontSize="13" LineHeight="19" TextWrapping="Wrap" Foreground="{DynamicResource Hint}" Margin="0,5,0,10"/>
+                        <TextBlock x:Name="LevelHint" FontSize="13" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource Hint}"
+                                   Margin="0,0,0,8" Text="{DynamicResource Text.ScaleHint}"/>
+                        <StackPanel x:Name="JackChoices">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".6"/></Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                        </StackPanel>
+                        <TextBlock x:Name="JackNote" TextWrapping="Wrap" FontSize="13" LineHeight="19" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource Hint}"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <ScrollViewer x:Name="UpdatesView" VerticalScrollBarVisibility="Auto" Focusable="False"
+                          Visibility="{Binding IsChecked,ElementName=UpdatesPage,Converter={StaticResource TabVisibility}}">
+                <StackPanel Margin="2,2,2,4">
+                    <Border Style="{StaticResource Group}" Padding="20,22">
+                        <DockPanel>
+                            <Button x:Name="CheckUpdates" DockPanel.Dock="Right" Click="CheckForUpdates" VerticalAlignment="Center"
+                                    Margin="12,0,0,0" Content="{DynamicResource Text.UpdateCheck}"/>
+                            <Border Background="{DynamicResource Accent}" CornerRadius="13" Width="46" Height="46" Margin="0,0,15,0">
+                                <Path Stroke="{DynamicResource OnAccent}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 2,7 V 13 M 7,3 V 17 M 12,0 V 20 M 17,5 V 15 M 22,8 V 12"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="SC3 Mixer" FontWeight="SemiBold" FontSize="20"/>
+                                <WrapPanel Margin="0,4,0,0">
+                                    <TextBlock Text="{DynamicResource Text.InstalledVersion}" Style="{StaticResource Description}" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="InstalledVersion" Style="{StaticResource Description}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <DockPanel Margin="0,28,0,24">
+                        <ComboBox x:Name="UpdateChannel" DockPanel.Dock="Right" MinWidth="234" Margin="10,0,0,0"
+                                  AutomationProperties.Name="{DynamicResource Text.UpdateChannel}">
+                            <ComboBoxItem Content="{DynamicResource Text.UpdateStable}"/>
+                            <ComboBoxItem Content="{DynamicResource Text.UpdateBeta}"/>
+                        </ComboBox>
+                        <TextBlock Text="{DynamicResource Text.UpdateChannel}" Style="{StaticResource SectionTitle}"/>
+                    </DockPanel>
+                    <CheckBox x:Name="AutoUpdates" Content="{DynamicResource Text.UpdateAuto}" AutomationProperties.HelpText="{DynamicResource Text.UpdateHint}"/>
+                    <TextBlock Text="{DynamicResource Text.UpdateHint}" Style="{StaticResource Description}" Margin="27,6,12,0"/>
+                    <Border Height="1" Background="{DynamicResource Edge}" Margin="0,24,0,18"/>
+                    <DockPanel>
+                        <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" Foreground="{DynamicResource Hint}" Margin="0,1,10,0" VerticalAlignment="Top"/>
+                        <TextBlock Text="{DynamicResource Text.UpdateAppOnly}" Style="{StaticResource Description}"/>
+                    </DockPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <ScrollViewer x:Name="BackupView" VerticalScrollBarVisibility="Auto" Focusable="False"
+                          Visibility="{Binding IsChecked,ElementName=BackupPage,Converter={StaticResource TabVisibility}}">
+                <StackPanel Margin="2,2,2,4">
+                    <Border Style="{StaticResource Group}" Margin="0,0,0,12">
+                        <DockPanel>
+                            <Button x:Name="ExportButton" DockPanel.Dock="Right" Content="{DynamicResource Text.BackupExport}" Click="ExportSettings"
+                                    VerticalAlignment="Center" MinWidth="116" Margin="18,0,0,0"/>
+                            <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" FontSize="19"
+                                       VerticalAlignment="Top" Margin="0,3,14,0"/>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Text.CreateBackup}" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="{DynamicResource Text.BackupHint}" Style="{StaticResource Description}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Group}" Margin="0,0,0,12">
+                        <DockPanel>
+                            <Button x:Name="ImportButton" DockPanel.Dock="Right" Content="{DynamicResource Text.BackupImport}" Click="ImportSettings"
+                                    VerticalAlignment="Center" MinWidth="116" Margin="18,0,0,0"/>
+                            <TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" Foreground="{DynamicResource Accent}" FontSize="19"
+                                       VerticalAlignment="Top" Margin="0,3,14,0"/>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Text.RestoreBackup}" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="{DynamicResource Text.RestoreBackupHint}" Style="{StaticResource Description}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Text="{DynamicResource Text.SettingsFolder}" Style="{StaticResource SectionTitle}" Margin="0,13,0,4"/>
+                    <TextBlock Text="%LOCALAPPDATA%\Sc3Mixer" Style="{StaticResource Description}"/>
+                    <Button x:Name="FolderButton" Content="{DynamicResource Text.BackupFolder}" Style="{StaticResource Quiet}"
+                            Foreground="{DynamicResource Accent}" HorizontalAlignment="Left" Margin="-5,4,0,0" Padding="5,6" Click="OpenSettingsFolder"/>
+                    <TextBlock x:Name="BackupStatus" Visibility="Collapsed" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Online}"
+                               AutomationProperties.LiveSetting="Polite" Margin="0,14,0,0"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
     </DockPanel>
 </Window>

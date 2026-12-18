@@ -5,20 +5,20 @@ using System.Windows.Automation;
 
 namespace Sc3Mixer;
 
-// A physical position fills a missing display value only. Never put it in a
-// Strip or the mixer's pending levels, which would change a future app session.
+// The launch path prefers a stable fader over a queued value for an absent app.
+// Mirror that priority here without writing anything to the audio worker.
 internal readonly record struct ChannelLevel(double? Value, bool Preview)
 {
     internal string Text => Value is double v ? $"{Math.Round(v)}%" : "—";
 
     internal static ChannelLevel Display(Strip strip, Channel channel, SourceMode mode, Reading reading)
     {
-        if (strip.Level.HasValue || strip.Available || channel.Master || !mode.Uses(channel))
+        if (strip.Available || channel.Master || !mode.Uses(channel))
             return new(strip.Level, false);
 
         int slot = channel.Slot, step = reading.Slots[slot];
         if (step is < 0 or > 31 || (reading.Extension?.Jacks is { } jacks && (jacks.Seen & (1 << slot)) == 0))
-            return new(null, false);
+            return new(strip.Level, false);
         return new(step * channel.Limit / 31d, true);
     }
 }

@@ -24,6 +24,7 @@ public partial class MainWindow
         bool active = Profile.Mode.SupportsDeck() && NativeCommand.Ready(r, now);
         var state = r.Extension?.Panel;
         bool refresh = active != ready || panel != state;
+        if (state != null && panel != null && panel.Power != state.Power) lightPlayer.Press(Pad.Power);
         ready = active;
         panel = state;
         if (refresh) ConsoleDeck.ShowPanel(panel);
@@ -46,6 +47,7 @@ public partial class MainWindow
     private void PresentNative()
     {
         bool power = selected == Pad.Power;
+        EditLighting.Visibility = selected == Pad.Lights ? Visibility.Visible : Visibility.Collapsed;
         bool available = ready && Profile.Mode.SupportsDeck() && NativeCommand.Ready(last, Environment.TickCount64);
         var active = panel?.Active(selected) == true;
         PanelValue.Text = panel?.Status(selected) ?? Tr("NoData");
@@ -82,7 +84,7 @@ public partial class MainWindow
 
     private void PressNative(bool off)
     {
-        if (paused || waiting != null || stop.IsCancellationRequested) return;
+        if (paused || waiting != null || stockSelection != null || stop.IsCancellationRequested) return;
         if (!Profile.Mode.SupportsDeck() || !NativeCommand.Ready(last, Environment.TickCount64))
         {
             ready = false;
@@ -104,6 +106,8 @@ public partial class MainWindow
             Notice.Text = Tr("CommandFailed");
             return;
         }
+        if (selected == Pad.Lights && last.Extension?.Zones == true) SuspendZones();
+        lightPlayer.Press(selected);
         ConsoleDeck.Flash(selected);
         Notice.Text = Tr("WaitingReply");
         waiting = command;
