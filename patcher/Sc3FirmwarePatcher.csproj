@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>../src/Sc3Mixer.ico</ApplicationIcon>
+    <Product>SC3 Firmware Patcher</Product>
+    <Version>0.1.0-beta.1</Version>
+    <Copyright>Copyright (c) 2026 SC3 Mixer contributors</Copyright>
+    <Description>Offline K3 image builder for FIFINE AmpliGame SC3</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Checks" />
+    <EmbeddedResource Include="K3.delta" LogicalName="K3.delta" />
+    <EmbeddedResource Include="Strings.json" LogicalName="Patcher.Strings.json" />
+    <None Include="../LICENSE" Link="LICENSE" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+    <None Update="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

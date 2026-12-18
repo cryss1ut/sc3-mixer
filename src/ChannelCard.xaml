@@ -1,0 +1,36 @@
+<UserControl x:Class="Sc3Mixer.ChannelCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Margin="5,0" Padding="16,15,16,14"
+            Background="{DynamicResource Surface}" CornerRadius="17">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*" MinHeight="116"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <DockPanel>
+                <TextBlock x:Name="ChannelNumber" FontWeight="Bold" FontSize="13" DockPanel.Dock="Left"/>
+                <TextBlock x:Name="Hardware" FontSize="12" Foreground="{DynamicResource Hint}"
+                           HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <TextBlock Grid.Row="1" x:Name="Heading" Margin="0,7,0,1" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Row="2" x:Name="Apps" FontSize="13" Foreground="{DynamicResource Hint}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Row="3" x:Name="Percent" FontSize="32" HorizontalAlignment="Center" Margin="0,8,0,7" FontWeight="SemiBold"/>
+            <Grid Grid.Row="4">
+                <UniformGrid x:Name="Ticks" Rows="11" Columns="1" Margin="0,6" Width="130" IsHitTestVisible="False"/>
+                <Slider x:Name="Level" Style="{StaticResource Fader}" ValueChanged="LevelChanged"/>
+            </Grid>
+            <TextBlock Grid.Row="5" x:Name="Activity" Margin="0,9,0,12" FontSize="13" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <DockPanel Grid.Row="6">
+                <Button x:Name="Mute" Width="44" DockPanel.Dock="Left" Click="Toggle" Margin="0,0,6,0"
+                        FontFamily="Segoe MDL2 Assets" FontSize="16" Padding="5,8" Content="&#xE767;"/>
+                <Button x:Name="ConfigureChannel" Content="{DynamicResource Text.Configure}" Click="Configure" Padding="5,9"/>
+            </DockPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,71 @@
+<UserControl x:Class="Sc3Mixer.FaderChoice"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Margin="0,3" Foreground="{DynamicResource Ink}">
+    <UserControl.Resources>
+        <Style TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource Hint}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Option" CornerRadius="7" Padding="8,6" MinHeight="32"
+                                Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                            <DockPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Path x:Name="Tick" Visibility="Collapsed" Stroke="{DynamicResource Accent}" StrokeThickness="1.7"
+                                      Data="M0,4 L4,8 12,0" StrokeLineJoin="Round" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Content,RelativeSource={RelativeSource TemplatedParent}}"
+                                           TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Option" Property="Background" Value="{DynamicResource Raised}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Option" Property="Background" Value="{DynamicResource Tint}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Option" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="124"/>
+            <ColumnDefinition/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel VerticalAlignment="Center">
+            <TextBlock x:Name="Symbol" Style="{StaticResource Icon}" FontSize="16" Width="26"/>
+            <TextBlock x:Name="Title" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Grid.Column="1" CornerRadius="10" Background="{DynamicResource Surface}" Padding="3">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="10*"/>
+                    <ColumnDefinition Width="13*"/>
+                </Grid.ColumnDefinitions>
+                <RadioButton x:Name="WindowsOnly"/>
+                <RadioButton x:Name="WithDevice" Grid.Column="1"/>
+            </Grid>
+        </Border>
+        <TextBlock x:Name="Feedback" Grid.Row="1" Grid.Column="1" Visibility="Collapsed"
+                   TextWrapping="Wrap" Margin="3,4,0,2" FontSize="13" Foreground="{DynamicResource Warning}"/>
+        <TextBlock x:Name="Details" Grid.Row="2" Grid.Column="1" Visibility="Collapsed"
+                   TextWrapping="Wrap" Margin="3,4,0,2" FontSize="13" Foreground="{DynamicResource Hint}"/>
+    </Grid>
+</UserControl>

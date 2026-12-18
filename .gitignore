@@ -1,0 +1,47 @@
+# Local builds, IDE and test output
+.build/
+dist/
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+.vscode/
+TestResults/
+*.user
+*.suo
+*.userprefs
+*.log
+*.tmp
+*.bak
+*.zip
+__pycache__/
+*.py[cod]
+.venv/
+
+# Per-user settings
+profile.json
+theme.txt
+language.txt
+tray.txt
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+*.pem
+*.snk
+Thumbs.db
+.DS_Store
+
+# Device images, dumps, update tools and native binaries
+*.[Mm][Vv][Aa]
+*.dmp
+*.dump
+*.rom
+*.bin
+*.exe
+*.dll
+*.pdb
+*.msi
+*.7z
+*.rar

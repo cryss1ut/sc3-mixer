@@ -1,0 +1,65 @@
+{
+  "Browsers": {
+    "brave.exe": "Brave",
+    "chrome.exe": "Google Chrome",
+    "firefox.exe": "Mozilla Firefox",
+    "msedge.exe": "Microsoft Edge",
+    "opera.exe": "Opera / Opera GX",
+    "vivaldi.exe": "Vivaldi",
+    "browser.exe": "Yandex Browser",
+    "zen.exe": "Zen Browser",
+    "librewolf.exe": "LibreWolf"
+  },
+  "Music": {
+    "Spotify.exe": "Spotify",
+    "Yandex Music.exe": "Yandex Music",
+    "AppleMusic.exe": "Apple Music",
+    "iTunes.exe": "iTunes",
+    "AIMP.exe": "AIMP",
+    "foobar2000.exe": "foobar2000",
+    "MusicBee.exe": "MusicBee",
+    "TIDAL.exe": "TIDAL",
+    "Deezer.exe": "Deezer",
+    "Winamp.exe": "Winamp",
+    "YouTube Music.exe": "YouTube Music Desktop",
+    "wmplayer.exe": "Windows Media Player"
+  },
+  "Chat": {
+    "Discord.exe": "Discord",
+    "DiscordPTB.exe": "Discord PTB",
+    "DiscordCanary.exe": "Discord Canary",
+    "Telegram.exe": "Telegram",
+    "WhatsApp.exe": "WhatsApp",
+    "Zoom.exe": "Zoom",
+    "ms-teams.exe": "Microsoft Teams",
+    "Slack.exe": "Slack",
+    "ts3client_win64.exe": "TeamSpeak 3 (x64)",
+    "ts3client_win32.exe": "TeamSpeak 3 (x86)",
+    "mumble.exe": "Mumble",
+    "Viber.exe": "Viber"
+  },
+  "Video": {
+    "vlc.exe": "VLC",
+    "mpv.exe": "mpv",
+    "mpvnet.exe": "mpv.net",
+    "PotPlayerMini64.exe": "PotPlayer (x64)",
+    "PotPlayerMini.exe": "PotPlayer (x86)",
+    "mpc-hc64.exe": "Media Player Classic HC (x64)",
+    "mpc-hc.exe": "Media Player Classic HC (x86)",
+    "mpc-be64.exe": "Media Player Classic BE (x64)",
+    "Plex.exe": "Plex"
+  },
+  "Games": {
+    "cs2.exe": "Counter-Strike 2",
+    "dota2.exe": "Dota 2",
+    "VALORANT-Win64-Shipping.exe": "VALORANT",
+    "League of Legends.exe": "League of Legends",
+    "Overwatch.exe": "Overwatch",
+    "FortniteClient-Win64-Shipping.exe": "Fortnite",
+    "GTA5.exe": "Grand Theft Auto V",
+    "RobloxPlayerBeta.exe": "Roblox",
+    "WoW.exe": "World of Warcraft",
+    "eldenring.exe": "Elden Ring",
+    "Cyberpunk2077.exe": "Cyberpunk 2077"
+  }
+}
