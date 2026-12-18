@@ -8,14 +8,17 @@ internal static class PatcherChecks
 {
     internal static void Run()
     {
-        byte[] mask = new byte[K3Image.ImageLength];
-        K3Image.ApplyDelta(mask);
-        Logic.Verify(mask.Count(b => b != 0) == 565, "K3 delta contains only the expected number of changed bytes");
+        Logic.Verify(K7Image.OutputName == "SC3_V22_DECK_K7.MVA" &&
+            K7Image.OutputHash == "0647745750ba4eff496cee3cf8c2b4a35af5bdf2240e5790d2d613e68338842f",
+            "patcher targets the tested K7 image");
+        byte[] mask = new byte[K7Image.ImageLength];
+        K7Image.ApplyDelta(mask);
+        Logic.Verify(mask.Count(b => b != 0) == 976, "K7 delta contains only the expected number of changed bytes");
         Logic.Verify(Convert.ToHexString(SHA256.HashData(mask)) ==
-            "09911D2318B64FA59F7F65AEBFE9F84574B2A3D1EFF9DEF16A8DE7DE3500095B",
-            "K3 byte positions and masks match the verified pair");
-        K3Image.ApplyDelta(mask);
-        Logic.Verify(mask.All(b => b == 0), "K3 delta round-trip on synthetic data");
+            "27B86EEAE40365F9DF2116ADF68C36435C559F71CD4AF86BE2399F40792EBF32",
+            "K7 byte positions and masks match the verified pair");
+        K7Image.ApplyDelta(mask);
+        Logic.Verify(mask.All(b => b == 0), "K7 delta round-trip on synthetic data");
 
         var folder = Directory.CreateDirectory(Path.Combine(".build", "patch-test-" + Guid.NewGuid().ToString("N")));
         string archive = Path.Combine(folder.FullName, "updatepackage.zip");
@@ -56,22 +59,23 @@ internal static class PatcherChecks
                     var window = new PatcherWindow("en");
                     await window.SelectFile(path);
                     Logic.Verify(window.Primary.IsEnabled && window.Detail.Text.Contains("SHA-256"),
-                        "K3 file picker enables creation only after verification");
+                        "K7 file picker enables creation only after verification");
                     await window.SelectFile(null);
                     Logic.Verify(!window.Primary.IsEnabled, "bad selection discards previous valid image");
                     await window.SelectFile(path);
-                    var folder = Directory.CreateDirectory(Path.Combine(".build", "k3-test-" + Guid.NewGuid().ToString("N")));
-                    string output = Path.Combine(folder.FullName, K3Image.OutputName);
+                    var folder = Directory.CreateDirectory(Path.Combine(".build", "k7-test-" + Guid.NewGuid().ToString("N")));
+                    string output = Path.Combine(folder.FullName, K7Image.OutputName);
                     try
                     {
                         window.SaveTo(folder.FullName);
-                        Logic.Verify(window.Headline.Text == K3Image.OutputName && window.ActionText.Text == "Copy file path"
-                            && Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(output))) == K3Image.OutputHash,
-                            "K3 UI saves exact reference output and offers its path");
+                        Logic.Verify(window.Headline.Text == K7Image.OutputName && window.ActionText.Text == "Copy file path"
+                            && Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(output))) == K7Image.OutputHash,
+                            "K7 UI saves exact reference output and offers its path");
+                        Reject(output, Notice.AlreadyK7, "reject a second patch on K7");
                         await window.SelectFile(path);
                         window.SaveTo(folder.FullName);
                         Logic.Verify(window.Note.Text.Contains("already exists") && folder.GetFiles().Length == 1,
-                            "K3 UI refuses to overwrite an existing image");
+                            "K7 UI refuses to overwrite an existing image");
                     }
                     finally
                     {
@@ -93,7 +97,7 @@ internal static class PatcherChecks
 
     private static void Reject(string path, Notice expected, string scenario)
     {
-        try { K3Image.Load(path); }
+        try { K7Image.Load(path); }
         catch (PatchException error) when (error.Reason == expected)
         {
             Logic.Verify(true, "patcher " + scenario);

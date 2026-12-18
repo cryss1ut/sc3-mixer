@@ -1,6 +1,6 @@
 # SC3 Mixer user guide
 
-[Download](https://github.com/cryss1ut/sc3-mixer/releases) · [Device support](../README.md#device-support) · [K3 controls](k3.md) · [Русский](guide.ru.md)
+[Download](https://github.com/cryss1ut/sc3-mixer/releases) · [Device support](../README.md#device-support) · [K7 controls](k7.md) · [Русский](guide.ru.md)
 
 SC3 Mixer controls Windows playback volume. You can group several apps on one channel, use all four channels with the mouse, or connect a FIFINE AmpliGame SC3. The settings below use the English interface.
 
@@ -54,7 +54,7 @@ Open **Settings** → **SC3 controls** and choose a mode. Save the choice for th
 | LINE IN fader only | Uses the second fader for one channel. The other channels remain available on screen. |
 | Ignore SC3 controls | Uses the mouse and keyboard shortcuts. The hardware continues to operate locally. |
 
-With four positions available, click **Detect** in channel settings and move just one fader a few steps. Alternatively, choose it manually. To keep the volume of headphones connected to the mixer steady while moving HEADPHONE, see [Keep an SC3 input or output fixed](k3.md#keep-an-sc3-input-or-output-fixed).
+With four positions available, click **Detect** in channel settings and move just one fader a few steps. Alternatively, choose it manually. To keep the volume of headphones connected to the mixer steady while moving HEADPHONE, see [Keep an SC3 input or output fixed](k7.md#keep-an-sc3-input-or-output-fixed).
 
 ### Why the sliders can differ
 
@@ -66,7 +66,7 @@ For a hardware check, use **Test USB**. The mixer pauses Windows actions during 
 
 ## Deck buttons
 
-Left-click a button to run it. Right-click a CUSTOM button or a bottom-row button to change its assignment. Use the **Deck button** list to inspect a control without activating it. The on-screen buttons work with the mouse. Physical button assignments and mute indicators require [K3](k3.md) on the SC3.
+Left-click a button to run it. Right-click a CUSTOM button or a bottom-row button to change its assignment. Use the **Deck button** list to inspect a control without activating it. The on-screen buttons work with the mouse. Physical button assignments and mute indicators work with [K7](k7.md) and supported earlier extensions.
 
 | Button | Default action in the Main profile |
 | --- | --- |
@@ -90,11 +90,11 @@ Check imported profiles for executable paths, shortcuts and macros before using 
 
 ### Mute lights and effects
 
-On K3, mute **Music** while a track plays in the default profile. The third bottom-row button should turn white. Unmute to restore its usual color. Pausing playback or setting the volume to zero does not activate the mute indicator.
+On K7 with built-in lighting, mute **Music** while a track plays in the default profile. The third bottom-row button should turn white. Unmute to restore its usual color. Pausing playback or setting the volume to zero does not activate the mute indicator.
 
 Physical bottom-row buttons retain their original SC3 functions. A white MIC MONITOR button can also mean that monitoring is active. Clicking its on-screen counterpart only runs the assigned Windows action. Muting a voice chat app affects playback and leaves your microphone unchanged.
 
-See [K3 buttons and effects](k3.md#buttons-and-effects) for ELECTRIC, CHANGE VOICE, RGB and 48V.
+See [K7 buttons and effects](k7.md#buttons-and-effects) for ELECTRIC, CHANGE VOICE, RGB and 48V.
 
 ## Language, themes and startup
 

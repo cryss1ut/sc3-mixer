@@ -12,7 +12,7 @@ internal static class Program
         {
             try
             {
-                K3Image.Load(source).Save(folder);
+                K7Image.Load(source).Save(folder);
                 return 0;
             }
             catch (PatchException error) { return error.Reason == Notice.Conflict ? 3 : 2; }

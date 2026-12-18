@@ -12,7 +12,7 @@ The switch applies to every profile and is included in settings exports. After a
 
 ## Keep the current lighting
 
-**Built-in** leaves the SC3 in its current mode on startup. If your device runs the rainbow wave, it keeps running. On K3 you can choose one of the eleven built-in modes or Off and save. This changes the device-wide mode by stepping through the available modes and checking each reply. A physical key press or missing reply can stop the sequence early. The preview approximates the effect and does not track the phase of the LEDs.
+**Built-in** leaves the SC3 in its current mode on startup. If your device runs the rainbow wave, it keeps running. On K7 and earlier extensions from K3 onward, you can choose one of the eleven built-in modes or Off and save. This changes the device-wide mode by stepping through the available modes and checking each reply. A physical key press or missing reply can stop the sequence early. The preview approximates the effect and does not track the phase of the LEDs.
 
 ## Edit individual buttons
 
@@ -47,7 +47,7 @@ This option uses the default Windows playback volume even if an app plays throug
 
 ## Hardware status
 
-K3 previews custom zones on screen. K4, K4.1, K5, K6 and K7 support zones on the device. The mixer displays **K4** for both K4 and K4.1. The public patcher only builds K3.
+The [Windows patcher](k7.md) builds **K7** from the original V22 package. K7 supports all 12 RGB zones, meter layouts and the Windows output signal. Earlier versions still work with the mixer. K3 previews custom colors on screen. From K4 onward, the device can display them. The app displays **K4** for both K4 and K4.1.
 
 On the first K4 build, CUSTOM B stays white in Zones because the mute indicator routine reads the zone flag as an extra LED. **K4.1** limits that routine to the four bottom buttons. A short test on one SC3 confirmed the colors of all 12 buttons, unchanged jack levels during the test and a return to the built-in rainbow wave. Long-term stability during USB playback remains unverified.
 

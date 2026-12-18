@@ -13,7 +13,7 @@ namespace Sc3FirmwarePatcher;
 
 internal enum Notice
 {
-    WrongType, BadPackage, BadImage, AlreadyK3, Integrity, ReadError, Conflict, WriteError
+    WrongType, BadPackage, BadImage, AlreadyK7, Integrity, ReadError, Conflict, WriteError
 }
 
 public partial class PatcherWindow : Window
@@ -29,7 +29,7 @@ public partial class PatcherWindow : Window
 
     private Dictionary<string, string> text;
     private Notice? issue;
-    private K3Image? image;
+    private K7Image? image;
     private string? selectedFile, savedPath;
     private bool checking, copied;
 
@@ -98,7 +98,7 @@ public partial class PatcherWindow : Window
         try
         {
             if (string.IsNullOrEmpty(path)) throw new PatchException(Notice.WrongType);
-            image = await Task.Run(() => K3Image.Load(path));
+            image = await Task.Run(() => K7Image.Load(path));
         }
         catch (PatchException error) { issue = error.Reason; }
         catch (Exception error) when (Program.FileError(error)) { issue = Notice.ReadError; }
@@ -152,7 +152,7 @@ public partial class PatcherWindow : Window
         bool rejected = issue != null && !valid;
         Glyph.Foreground = valid ? Success : rejected ? Warning : Accent;
         Glyph.Text = valid ? "\uE73E" : rejected ? "\uE7BA" : "\uE898";
-        Headline.Text = saved ? K3Image.OutputName : checking ? text["Checking"] :
+        Headline.Text = saved ? K7Image.OutputName : checking ? text["Checking"] :
             rejected ? text["Rejected"] : image != null ? Path.GetFileName(selectedFile) : text["Drop"];
         Headline.ToolTip = savedPath ?? selectedFile;
         Detail.Text = rejected ? text[issue!.Value.ToString()] : saved ? text["Saved"] :

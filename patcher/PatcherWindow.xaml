@@ -80,7 +80,7 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="FIFINE AmpliGame SC3" FontSize="24" FontWeight="SemiBold"/>
                     <Border Background="#342B4D" CornerRadius="6" Padding="8,2" VerticalAlignment="Center" Margin="12,4,0,0">
-                        <TextBlock Text="K3" Foreground="#D6C6FF" FontWeight="SemiBold" FontSize="13"/>
+                        <TextBlock Text="K7" Foreground="#D6C6FF" FontWeight="SemiBold" FontSize="13"/>
                     </Border>
                 </StackPanel>
                 <TextBlock x:Name="Intro" Foreground="#BCBDCA" TextWrapping="Wrap" Margin="0,5,0,20"/>

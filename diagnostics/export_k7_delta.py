@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGES = ROOT / "dist" / "SC3-V22"
-RESOURCE = ROOT / "patcher" / "K3.delta"
+RESOURCE = ROOT / "patcher" / "K7.delta"
 
 
 def verified(path: Path, expected: str) -> bytes:
@@ -18,18 +18,18 @@ def verified(path: Path, expected: str) -> bytes:
 def export() -> bytes:
     stock = verified(IMAGES / "Original" / "HJ_SK_E08_20230421_V22_0x0209_189.MVA",
                      "01a282431c3d82ffd64aa7095f8e151893f459094e2c5ee08010dba430cffcdd")
-    k3 = verified(IMAGES / "K3" / "SC3_V22_DECK_K3.MVA",
-                  "fe64f5da0176c5c73f45e8e7a13ae59b52111492423df9189b1013593d30b74d")
+    k7 = verified(IMAGES / "K7" / "SC3_V22_DECK_K7.MVA",
+                  "0647745750ba4eff496cee3cf8c2b4a35af5bdf2240e5790d2d613e68338842f")
     lines = []
     pos = 0
     while pos < len(stock):
-        if stock[pos] == k3[pos]:
+        if stock[pos] == k7[pos]:
             pos += 1
             continue
         start = pos
         delta = bytearray()
-        while pos < len(stock) and stock[pos] != k3[pos]:
-            delta.append(stock[pos] ^ k3[pos])
+        while pos < len(stock) and stock[pos] != k7[pos]:
+            delta.append(stock[pos] ^ k7[pos])
             pos += 1
         lines.append(f"{start} {delta.hex()}\n")
     return "".join(lines).encode("ascii")
@@ -37,11 +37,11 @@ def export() -> bytes:
 
 if __name__ == "__main__":
     if sys.argv[1:] not in ([], ["--create"]):
-        sys.exit("Usage: export_k3_delta.py [--create]")
+        sys.exit("Usage: export_k7_delta.py [--create]")
     expected = export()
     if sys.argv[1:] == ["--create"] and not RESOURCE.exists():
         with RESOURCE.open("xb") as target:
             target.write(expected)
     if RESOURCE.read_bytes() != expected:
         sys.exit("Embedded delta does not match the two verified inputs")
-    print(f"Verified K3.delta ({len(expected.splitlines())} blocks, {len(expected)} bytes)")
+    print(f"Verified K7.delta ({len(expected.splitlines())} blocks, {len(expected)} bytes)")

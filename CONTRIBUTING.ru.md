@@ -18,7 +18,7 @@
 
 ## Проверка без оборудования
 
-На Windows запустите `./scripts/check.cmd` из PowerShell. Эту же проверку выполняет GitHub Actions при изменениях в репозитории. Сценарий собирает решение, проверяет логику и окна, затем помещает микшер в `.build/publish`, а [SC3 Firmware Patcher](docs/k3.ru.md#как-получить-файл-k3) в `.build/patcher`. Для запуска отдельных этапов из корня проекта используйте команды ниже.
+На Windows запустите `./scripts/check.cmd` из PowerShell. Эту же проверку выполняет GitHub Actions при изменениях в репозитории. Сценарий собирает решение, проверяет логику и окна, затем помещает микшер в `.build/publish`, а [SC3 Firmware Patcher](docs/k7.ru.md#как-получить-файл-k7) в `.build/patcher`. Для запуска отдельных этапов из корня проекта используйте команды ниже.
 
 ```powershell
 dotnet build Sc3Mixer.slnx -c Release --warnaserror
@@ -36,11 +36,11 @@ Compress-Archive -LiteralPath .build/publish/Sc3Mixer.exe, .build/publish/LICENS
 
 ## Проверка патчера
 
-[Патчер](patcher/K3Image.cs) принимает только проверенный исходный архив или штатный образ. В [K3.delta](patcher/K3.delta) записаны 30 смещений и маски XOR для 565 отличающихся байтов. Готовый образ должен совпасть с эталонной K3 по SHA-256. Распространяйте EXE вместе с файлами `LICENSE` и [THIRD-PARTY-NOTICES.txt](patcher/THIRD-PARTY-NOTICES.txt).
+[Патчер](patcher/K7Image.cs) принимает только проверенный исходный архив или штатный образ. В [K7.delta](patcher/K7.delta) записана 41 маска XOR со смещением. Вместе они меняют 976 байтов. Готовый образ должен совпасть с эталонной K7 по SHA-256. Распространяйте EXE вместе с файлами `LICENSE` и [THIRD-PARTY-NOTICES.txt](patcher/THIRD-PARTY-NOTICES.txt).
 
 - Автоматические тесты проверяют маски, отказ на неподходящих данных и размеры элементов интерфейса без файлов прошивки.
 - Команда `dotnet run --project tests -c Release -- --patcher-input "путь/к/updatepackage.zip"` проверяет выбор и сохранение с вашим исходным архивом. Временный файл создаётся в `.build` и удаляется после проверки.
-- Команда `python -B diagnostics/export_k3_delta.py` сравнивает разницу с локальными эталонными образами. Пути указаны в [скрипте](diagnostics/export_k3_delta.py). Ключ `--create` создаёт файл разницы, только если его нет.
+- Команда `python -B diagnostics/export_k7_delta.py` сравнивает разницу с локальными эталонными образами. Пути указаны в [скрипте](diagnostics/export_k7_delta.py). Ключ `--create` создаёт файл разницы, только если его нет.
 - Для автоматизации используйте `Sc3FirmwarePatcher.exe --create <исходник> <существующая-папка>`. Код завершения 0 означает успех, 1 — неверные аргументы, 2 — отказ при проверке, 3 — файл уже существует, 4 — ошибка доступа к файлу.
 
 ## Проверки с Windows Audio или подключённым SC3
@@ -61,4 +61,4 @@ dotnet run --project tests -c Release -- --live
 
 ## Диагностика подключения
 
-Для чтения конфигурации USB без запросов ACP закройте микшер и утилиту обновления и выполните `dotnet run --project diagnostics -c Release -- --usb-only`. Описание [Sc3Identity](diagnostics/Program.cs) и ответы устройства не доказывают совместимость конкретной ревизии с прошивкой. Для [проверки K3 без пульта](docs/k3.ru.md#проверка-без-пульта) достаточно Python 3.
+Для чтения конфигурации USB без запросов ACP закройте микшер и утилиту обновления и выполните `dotnet run --project diagnostics -c Release -- --usb-only`. Описание [Sc3Identity](diagnostics/Program.cs) и ответы устройства не доказывают совместимость конкретной ревизии с прошивкой. Для [проверки K7 без пульта](docs/k7.ru.md#проверка-без-пульта) достаточно Python 3.

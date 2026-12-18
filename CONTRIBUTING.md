@@ -1,6 +1,6 @@
 # Contributing to SC3 Mixer
 
-[User guide](docs/guide.md) · [K3 notes](docs/k3.md) · [Русский](CONTRIBUTING.ru.md)
+[User guide](docs/guide.md) · [K7 notes](docs/k7.md) · [Русский](CONTRIBUTING.ru.md)
 
 For a bug fix, include steps to reproduce the issue and a check that fails before the fix. Keep existing profile files readable, including the numeric values used for saved actions. For more detail, see the [architecture notes](docs/architecture.md) and [example of a new macro step](docs/actions.md).
 
@@ -12,7 +12,7 @@ Use Windows x64 and the .NET 10 SDK. Open PowerShell in the repository root and 
 ./scripts/check.cmd
 ```
 
-This is the same command GitHub Actions runs. It builds the solution, runs the offline logic and WPF checks, then publishes the mixer to `.build/publish` and [SC3 Firmware Patcher](docs/k3.md#create-the-k3-file) to `.build/patcher`. No SC3 or firmware is required. Preview images in `.build` use sample data.
+This is the same command GitHub Actions runs. It builds the solution, runs the offline logic and WPF checks, then publishes the mixer to `.build/publish` and [SC3 Firmware Patcher](docs/k7.md#create-the-k7-file) to `.build/patcher`. No SC3 or firmware is required. Preview images in `.build` use sample data.
 
 To run individual checks or verify formatting after a build, use
 
@@ -22,15 +22,15 @@ dotnet run --project tests -c Release --no-build -- --logic --preview
 dotnet format whitespace Sc3Mixer.slnx --no-restore --verify-no-changes
 ```
 
-Check new UI text at the minimum window size and in languages with longer labels. For device report changes, also run the [offline K3 checks](docs/k3.md#offline-checks).
+Check new UI text at the minimum window size and in languages with longer labels. For device report changes, also run the [offline K7 checks](docs/k7.md#offline-checks).
 
 ## Verify the patcher
 
-The [patcher](patcher/K3Image.cs) accepts only the verified original package or stock image. [K3.delta](patcher/K3.delta) contains 30 offsets and XOR masks covering 565 changed bytes. The output must match the pinned K3 SHA-256. Include both `LICENSE` and [THIRD-PARTY-NOTICES.txt](patcher/THIRD-PARTY-NOTICES.txt) with the executable.
+The [patcher](patcher/K7Image.cs) accepts only the verified original package or stock image. [K7.delta](patcher/K7.delta) contains 41 offsets and XOR masks covering 976 changed bytes. The output must match the pinned K7 SHA-256. Include both `LICENSE` and [THIRD-PARTY-NOTICES.txt](patcher/THIRD-PARTY-NOTICES.txt) with the executable.
 
 - CI checks the mask, rejection of incorrect inputs and UI layout without firmware files.
 - With your own original package, run `dotnet run --project tests -c Release -- --patcher-input "path/to/updatepackage.zip"` to test the selection and save logic. This check creates a temporary output under `.build` and removes it after verification.
-- To compare the embedded delta with local reference images, run `python -B diagnostics/export_k3_delta.py`. The [exporter](diagnostics/export_k3_delta.py) lists the expected paths. Its optional `--create` flag writes only a missing delta.
+- To compare the embedded delta with local reference images, run `python -B diagnostics/export_k7_delta.py`. The [exporter](diagnostics/export_k7_delta.py) lists the expected paths. Its optional `--create` flag writes only a missing delta.
 - For automated local builds, use `Sc3FirmwarePatcher.exe --create <input> <existing-folder>`. Exit codes are 0 for success, 1 for invalid arguments, 2 for rejection, 3 for an existing destination and 4 for a file access failure.
 
 ## Add an app or a translation

@@ -5,10 +5,10 @@ using System.Security.Cryptography;
 namespace Sc3FirmwarePatcher;
 
 // Only a validated, complete result can reach Save. No device I/O, updater or external patch files.
-internal sealed class K3Image
+internal sealed class K7Image
 {
-    internal const string OutputName = "SC3_V22_DECK_K3.MVA";
-    internal const string OutputHash = "fe64f5da0176c5c73f45e8e7a13ae59b52111492423df9189b1013593d30b74d";
+    internal const string OutputName = "SC3_V22_DECK_K7.MVA";
+    internal const string OutputHash = "0647745750ba4eff496cee3cf8c2b4a35af5bdf2240e5790d2d613e68338842f";
     internal const int ImageLength = 1_726_821;
     private const int PackageLength = 27_818_595;
     private const string PackageHash = "48d5e2f9427f48e6489d219ed7942a49eb5590bffbe0b19f739e700e6868fb4f";
@@ -16,9 +16,9 @@ internal sealed class K3Image
     private const string EntryName = "updatepackage/HJ_SK_E08_20230421_V22_0x0209_189.MVA";
     private readonly byte[] result;
 
-    private K3Image(byte[] result) => this.result = result;
+    private K7Image(byte[] result) => this.result = result;
 
-    internal static K3Image Load(string path)
+    internal static K7Image Load(string path)
     {
         using var source = File.OpenRead(path);
         string extension = Path.GetExtension(path);
@@ -45,7 +45,7 @@ internal sealed class K3Image
         ApplyDelta(image);
         if (Convert.ToHexStringLower(SHA256.HashData(image)) != OutputHash)
             throw new PatchException(Notice.Integrity);
-        return new K3Image(image);
+        return new K7Image(image);
     }
 
     private static byte[] ReadStock(Stream stream)
@@ -54,7 +54,7 @@ internal sealed class K3Image
         stream.ReadExactly(image);
         if (stream.ReadByte() != -1) throw new PatchException(Notice.BadImage);
         string hash = Convert.ToHexStringLower(SHA256.HashData(image));
-        if (hash == OutputHash) throw new PatchException(Notice.AlreadyK3);
+        if (hash == OutputHash) throw new PatchException(Notice.AlreadyK7);
         if (hash != StockHash) throw new PatchException(Notice.BadImage);
         return image;
     }
@@ -62,7 +62,7 @@ internal sealed class K3Image
     // One decimal offset and a hex XOR mask per line. Gaps retain the user's original bytes.
     internal static void ApplyDelta(Span<byte> image)
     {
-        using var data = typeof(K3Image).Assembly.GetManifestResourceStream("K3.delta")
+        using var data = typeof(K7Image).Assembly.GetManifestResourceStream("K7.delta")
             ?? throw new PatchException(Notice.Integrity);
         using var lines = new StreamReader(data);
         int end = 0;

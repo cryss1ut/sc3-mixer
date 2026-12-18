@@ -4,7 +4,7 @@
 
 SC3 Mixer gives you **four independent volume controls for Windows apps**. Turn down a game without changing the volume of voice chat, mute your browser or pause your music with a shortcut.
 
-All four channels work on screen. Connect a **FIFINE AmpliGame SC3** over USB to use the **LINE IN** fader with stock firmware. [K3](docs/k3.md) adds control from all four physical faders and lets you keep the SC3’s own input and output levels fixed.
+All four channels work on screen. Connect a **FIFINE AmpliGame SC3** over USB to use the **LINE IN** fader with stock firmware. [K7](docs/k7.md) adds control from all four physical faders and lets you keep the SC3’s own input and output levels fixed.
 
 > SC3 Mixer is an independent, unofficial project. It is not affiliated with or endorsed by FIFINE.
 
@@ -53,7 +53,7 @@ The screenshot shows a sample profile. Save separate profiles for gaming, stream
 | Control the default playback device | In a channel's settings, set **What to control** to **Windows master volume**. |
 | Pause music, mute a channel or run a macro | In **Deck**, right-click a CUSTOM button to assign an action. Left-click to run it. |
 
-Open **Lighting** to [preview and save button colors](docs/lighting.md). K3 previews custom zones on screen. K4.1 adds control of the physical button colors. K5 reads the top meters. K6 also lets each profile mirror, swap or turn off the meters. K7 lets the output meter follow the [highest channel peak or a single channel](docs/lighting.md#output-signal-on-k7). The built-in SC3 signal remains available. K5 was tested offline. K6 and K7 have had limited testing on one SC3.
+Open **Lighting** to [set colors and effects for 12 buttons](docs/lighting.md). On K7, choose a meter layout and an [output signal](docs/lighting.md#output-signal-on-k7). Keep the built-in SC3 signal, follow the highest peak across the four channels or select one channel.
 
 ## Device support
 
@@ -61,16 +61,16 @@ Open **Lighting** to [preview and save button colors](docs/lighting.md). K3 prev
 | --- | --- |
 | No SC3 | On-screen mixer, profiles and hotkeys |
 | Stock SC3 | One physical fader (LINE IN) over USB |
-| [SC3 with K3](docs/k3.md) | Four physical faders, programmable CUSTOM A–D and bottom-row buttons, white mute indicators, effects, lighting and [48V with confirmation](docs/power.png) |
-| [SC3 with K4.1 through K7](docs/lighting.md) | Additional lighting and meter controls depend on the firmware. The included research scripts are experimental. The Windows patcher builds K3 only. |
+| [SC3 with K7](docs/k7.md) | Four physical faders, programmable CUSTOM A–D and bottom-row buttons, white mute indicators, effects, 12 RGB zones, configurable meters and [48V with confirmation](docs/power.png) |
+| Existing K3–K6 devices | The mixer retains [support for the features of each version](docs/lighting.md). Updating the app requires no firmware change. |
 
-**K3 is an experimental firmware extension based on V22.** For example, you can assign HEADPHONE to Spotify and keep your headphones plugged into the SC3. With the headphone output level fixed, moving that fader changes the music volume while your game and voice chat stay at the same level.
+**K7 is an experimental firmware extension based on V22.** For example, you can assign HEADPHONE to Spotify and keep your headphones plugged into the SC3. With the headphone output level fixed, moving that fader changes the music volume while your game and voice chat stay at the same level.
 
-**Create the K3 file** · Download [SC3 Firmware Patcher for Windows x64](https://github.com/cryss1ut/sc3-mixer/releases/tag/v1.0.0) under **Assets**. Drop the original `updatepackage.zip` into the patcher and click **Create K3 Firmware**. It [builds and verifies the file locally](docs/k3.md#create-the-k3-file) without Python, a compiler or USB access.
+**Create the K7 file** · Download [SC3 Firmware Patcher for Windows x64](https://github.com/cryss1ut/sc3-mixer/releases/download/v1.0.0/SC3-Firmware-Patcher-win-x64.zip) and extract the ZIP. Drop the original `updatepackage.zip` into the patcher and click **Create K7 Firmware**. It [builds and verifies the file locally](docs/k7.md#create-the-k7-file) without Python, a compiler or USB access.
 
-**K3 flashing utility** · We used [MV_AP82xx_BP10xx_PC_Tools 2.2.9 for Windows](docs/k3.md#k3-flashing-utility). Neither the patcher nor SC3 Mixer installs firmware. You can use the app with stock firmware.
+**K7 flashing utility** · We used [MV_AP82xx_BP10xx_PC_Tools 2.2.9 for Windows](docs/k7.md#k7-flashing-utility). Neither the patcher nor SC3 Mixer installs firmware. You can use the app with stock firmware.
 
-K3 was tested on one SC3. Other hardware revisions may be incompatible, and flashing can cause data loss or device failure. The repository includes [K3 documentation and research scripts](docs/k3.md#offline-checks). Firmware images and vendor tools are excluded.
+K7 was tested on one SC3. Other hardware revisions may be incompatible, and flashing can cause data loss or device failure. The repository includes [K7 documentation and research scripts](docs/k7.md#offline-checks). Firmware images and vendor tools are excluded.
 
 ## Build and test
 

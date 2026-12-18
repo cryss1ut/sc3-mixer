@@ -17,7 +17,7 @@ What did you expect, and what happened instead?
 
 - SC3 Mixer version or commit
 - Windows version, display language and scaling
-- No SC3, stock SC3 or K3
+- No SC3, stock SC3 or firmware version shown by the app (e.g. K7)
 - Does it also happen with a new profile?
 
 Please remove personal paths, account names and device identifiers from screenshots and logs. Do not upload full profiles, dumps, firmware or vendor tools.
