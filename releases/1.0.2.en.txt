@@ -1,0 +1,3 @@
+• The mixer polls compatible SC3 controls every 64 ms at rest and targets 40 ms while a fader is moving or a button is in use. Custom button colors travel with the same requests.
+• After a USB interruption, the mixer waits for fresh readings before applying volume changes or button actions.
+• On the Lighting tab, the last known fader positions are dimmed while the device reconnects.

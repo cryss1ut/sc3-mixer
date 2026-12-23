@@ -22,7 +22,6 @@ internal static class HidMonitor
 {
     // Only older builds infer button presses from changes in gain.
     internal static bool NeedGains(DeckReport? report, bool inspect) => report == null || inspect;
-    internal const int ExtendedPeriodMs = 40;
 
     internal static void Run(Action<Reading> send, CancellationToken token, Func<int>? indicators = null,
         Func<NativeCommand?>? take = null, Func<int>? holdMask = null, Func<bool>? inspect = null,
@@ -30,11 +29,14 @@ internal static class HidMonitor
         Func<int>? zoneRevision = null)
     {
         int generation = 0;
+        var cadence = new ControlCadence();
         while (!token.IsCancellationRequested)
         {
             try
             {
                 using var device = Sc3Device.Open();
+                device.LimitTransfers();
+                cadence.Open();
                 generation++;
                 bool live = false;
                 int failures = 0;
@@ -48,10 +50,19 @@ internal static class HidMonitor
                         four = device.ReadDeck(indicators?.Invoke() ?? -1, take?.Invoke(), generation, holdMask?.Invoke() ?? 0,
                             lighting?.Invoke(), meterMode?.Invoke() ?? MeterMode.Native, hostLevel?.Invoke() ?? 0,
                             zoneRevision?.Invoke() ?? 0);
+                        if (device.ExtendedDevice && four == null)
+                        {
+                            // Never fall through to the legacy gain probes here.
+                            // A new connection also needs two complete snapshots.
+                            if (++failures >= 5) throw new IOException(Tr("UsbRetry"));
+                            if (live) { generation++; live = false; }
+                            nextProbe = 0;
+                            token.WaitHandle.WaitOne(ControlCadence.Recheck(failures));
+                            continue;
+                        }
                         live |= four != null && (four is not [1, 2, 3, 4] || device.Extension != null);
                         nextProbe = Environment.TickCount64 + 750;
                     }
-                    long sample = Environment.TickCount64;
                     bool gains = NeedGains(device.Extension, inspect?.Invoke() == true);
                     var single = gains ? Sc3Device.Positions(Sc3Device.LineIn, device.Query(Sc3Device.LineIn)) : null;
                     var reading = Reading.Decode(four, live ? null : single, live);
@@ -81,21 +92,22 @@ internal static class HidMonitor
                     }
                     else
                     {
-                        send(reading with { Generation = generation, SampledAt = sample });
+                        send(reading with { Generation = generation, SampledAt = start });
                         failures = 0;
                     }
-                    if (device.Extension != null)
+                    if (device.Extension is { } activeDeck)
                     {
-                        int delay = (int)Math.Max(0, ExtendedPeriodMs - (Environment.TickCount64 - start));
-                        if (delay > 0) token.WaitHandle.WaitOne(delay);
+                        int delay = cadence.Delay(start, Environment.TickCount64, reading.Slots, activeDeck);
+                        token.WaitHandle.WaitOne(delay);
                     }
                     else if (reading.Link != Link.Patched) token.WaitHandle.WaitOne(26);
                 }
             }
-            catch (Exception ex) when (ex is IOException or Win32Exception)
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
+            catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException)
             {
                 send(Reading.Offline(ex.Message));
-                token.WaitHandle.WaitOne(1800);
+                token.WaitHandle.WaitOne(cadence.Retry());
             }
         }
     }

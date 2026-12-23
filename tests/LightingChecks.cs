@@ -48,6 +48,7 @@ internal static class LightingChecks
         Verify(builtIn.LightingHost.Content is LightingPage { LayoutChoice: MeterMode.Native }, "cancel drops the meter layout");
         var k7 = k6 with { Extension = DeckReport.Parse(K7Frame()), Message = k6.Message.Replace("K6", "K7") };
         CheckDeckAnimation(k7, render);
+        CheckLightingRecovery(k7);
         CheckDrafts(k7);
         var host = OpenPage(Sample with { MeterSource = MeterSource.Highest }, k7, out var meters);
         meters.MetersTab.IsChecked = true;
@@ -429,6 +430,51 @@ internal static class LightingChecks
         Verify(main.LightingTab.IsChecked == true && main.DeckTab.IsChecked == false && main.MixerTab.IsChecked == false,
             "separate windows cannot clear the active lighting tab");
         render(main, "lighting-spectrum");
+    }
+
+    private static void CheckLightingRecovery(Reading k7)
+    {
+        var profile = Sample with { Lighting = LightScene.Wave, HoldMask = 15 };
+        var live = k7 with { Slots = [19, 14, 17, 11], Generation = 4 };
+        var window = OpenPage(profile, live, out var page);
+        var sliders = page.PreviewDeck.Face.Children.OfType<Slider>().ToArray();
+        bool Match() => sliders.Select(s => (int)Math.Round(s.Value)).SequenceEqual([45, 35, 55, 61]);
+        Verify(Match(), "lighting preview uses the physical positions on first paint");
+
+        var link = new DeckLink();
+        byte[]? Poll(long time) => link.Command(0, time, 15, window.CurrentZoneFrame());
+        link.Observe(live.Extension);
+        link.Observe(live.Extension);
+        Verify(Poll(0) is [39, ..], "a confirmed deck gets custom colors even with the window hidden");
+        link.Observe(null);
+        window.ShowReading(live with { Extension = null });
+        window.RenderLights();
+        Verify(Poll(45) == null, "an invalid extension blocks writes");
+        link.Observe(live.Extension);
+        window.ShowReading(live with { Extension = null });
+        window.RenderLights();
+        Verify(Poll(120) == null, "a single good report cannot authorize a write");
+        link.Observe(live.Extension);
+        Verify(Poll(184) is [39, 0x4B, 0x37, ..], "two fresh reports resume RGB without switching to native");
+        window.ShowReading(live);
+
+        var missing = Reading.Offline("offline");
+        window.ShowReading(missing);
+        Verify(window.CurrentZoneFrame() == null && Match() && sliders.All(s => s.Opacity is > 0 and < 1),
+            "disconnect clears the USB frame but dims the last known preview positions");
+        window.ShowReading(live with { Generation = 5, Slots = [0, 14, 17, 11] });
+        Verify(sliders[3].Value == 0 && sliders[3].Opacity == 1, "an actual zero is visible immediately");
+
+        var hidden = new MainWindow(Library.Default.Update(profile));
+        hidden.ShowReading(live);
+        hidden.ShowReading(missing);
+        hidden.LightingTab.IsChecked = true;
+        var first = (LightingPage)hidden.LightingHost.Content;
+        var last = first.PreviewDeck.Face.Children.OfType<Slider>().Last();
+        Verify(Math.Round(last.Value) == 61 && last.Opacity is > 0 and < 1,
+            "first open during a dropout retains the fourth fader");
+        hidden.ShowReading(live with { Generation = 5, Slots = [-1, 14, 17, 11] });
+        Verify(last.Opacity == 0, "another device generation cannot inherit previous positions");
     }
 
     private static void CheckDeckAnimation(Reading k7, Action<Window, string> render)

@@ -50,6 +50,8 @@ static class Logic
     {
         Directory.CreateDirectory(".build");
         TestLaunchOptions();
+        DispatchChecks.Run();
+        ControlChecks.Run();
         BackupChecks.Run();
         UpdateChecks.Run().GetAwaiter().GetResult();
         ActionChecks.Run();

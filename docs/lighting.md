@@ -27,7 +27,7 @@ Audio visualizer uses the existing Windows peak meters. The bottom row follows t
 
 ## Top meters
 
-K5, K6 and K7 show the SC3's actual LEDs. By default the left bank covers MIC and LINE IN, the right bank HEADPHONE and LINE OUT. The mixer samples the display about every 40 ms, so brief transients can differ. The bars remain dark on previous firmware. Windows app activity stays visible below each channel.
+K5, K6 and K7 show the SC3's actual LEDs. By default the left bank covers MIC and LINE IN, the right bank HEADPHONE and LINE OUT. The mixer reads the display along with the controls. It targets 64 ms between reads at rest and 40 ms during fader or button activity. Brief peaks can fall between reads. The bars remain dark on previous firmware. Windows app activity stays visible below each channel.
 
 In **Lighting → Top meters**, select a layout and click **Save meters**. Button light drafts are kept separate, including any pending built-in mode change. The right panel shows the channel peaks and, when volume scaling is enabled, the maximum number of LEDs at the current Windows volume. You can also click a meter LED on the deck. Example cards show three input and eight output segments. The deck always shows the actual device feedback. The green, amber and red positions are fixed.
 

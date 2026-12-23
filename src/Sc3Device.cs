@@ -16,7 +16,13 @@ internal sealed partial class Sc3Device : IDisposable
     private readonly byte[] input = new byte[ReportSize], output = new byte[ReportSize];
 
     private Sc3Device(SafeFileHandle file) => handle = file;
-    public void Dispose() => handle.Dispose();
+    private TransferDeadline? deadline;
+    internal void LimitTransfers() => deadline ??= new(() => CancelIoEx(handle, 0));
+    public void Dispose()
+    {
+        deadline?.Dispose();
+        handle.Dispose();
+    }
 
     private static IEnumerable<string> Paths()
     {
@@ -66,15 +72,29 @@ internal sealed partial class Sc3Device : IDisposable
 
     private byte[]? Exchange(byte source)
     {
+        var guard = deadline;
+        if (guard == null) return Transfer(source, 5);
+        bool late;
+        byte[]? body;
+        guard.Begin();
+        try { body = Transfer(source, 1); }
+        finally { late = guard.End(); }
+        if (late) throw new IOException(Tr("UsbRetry"));
+        return body;
+    }
+
+    private byte[]? Transfer(byte source, int attempts)
+    {
         output[1] = 0xA5;
         output[2] = 0x5A;
         output[3] = source;
         if (!HidD_SetOutputReport(handle, output, ReportSize))
             throw new Win32Exception(Marshal.GetLastWin32Error());
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < attempts; i++)
         {
             Thread.Sleep(10);
-            input[0] = 0;
+            if (deadline?.Expired == true) return null;
+            Array.Clear(input);
             if (!HidD_GetInputReport(handle, input, ReportSize))
                 throw new Win32Exception(Marshal.GetLastWin32Error());
             if (Frame(input, source) is { } body) return body;
@@ -110,6 +130,9 @@ internal sealed partial class Sc3Device : IDisposable
     private static extern uint CM_Get_Device_Interface_ListW(in Guid guid, string? id, [Out] char[] buffer, uint size, uint flags);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(string path, uint access, uint share, nint security, uint creation, uint flags, nint template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CancelIoEx(SafeFileHandle file, nint overlapped);
     [DllImport("hid.dll")] private static extern void HidD_GetHidGuid(out Guid guid);
     [DllImport("hid.dll")]
     [return: MarshalAs(UnmanagedType.U1)]
@@ -124,4 +147,71 @@ internal sealed partial class Sc3Device : IDisposable
     [DllImport("hid.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.U1)]
     private static extern bool HidD_GetInputReport(SafeFileHandle file, [Out] byte[] bytes, int length);
+}
+
+// Only the mixer polling thread owns this handle. Cancellation is best effort.
+// The same thread waits for the actual return before reusing buffers or closing
+// the handle. A delayed timer callback cannot cancel a later transaction.
+internal sealed class TransferDeadline : IDisposable
+{
+    internal const int LimitMs = 125;
+    private readonly object gate = new();
+    private readonly Timer timer;
+    private readonly Action cancel;
+    private long due;
+    private bool cancelled;
+
+    internal TransferDeadline(Action cancel)
+    {
+        this.cancel = cancel;
+        timer = new Timer(Check, null, Timeout.Infinite, Timeout.Infinite);
+    }
+
+    internal void Begin()
+    {
+        lock (gate)
+        {
+            if (due != 0) throw new InvalidOperationException("Overlapping SC3 transfer.");
+            cancelled = false;
+            due = Environment.TickCount64 + LimitMs;
+            timer.Change(LimitMs, Timeout.Infinite);
+        }
+    }
+
+    internal bool Expired => Environment.TickCount64 >= Volatile.Read(ref due);
+
+    private void Check(object? unused)
+    {
+        lock (gate)
+        {
+            if (due == 0 || cancelled) return;
+            long left = due - Environment.TickCount64;
+            if (left > 0) timer.Change((int)left, Timeout.Infinite);
+            else
+            {
+                cancelled = true;
+                cancel();
+            }
+        }
+    }
+
+    internal bool End()
+    {
+        lock (gate)
+        {
+            bool late = cancelled || Expired;
+            due = 0;
+            timer.Change(Timeout.Infinite, Timeout.Infinite);
+            return late;
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (gate)
+        {
+            due = 0;
+            timer.Dispose();
+        }
+    }
 }

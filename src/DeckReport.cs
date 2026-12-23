@@ -115,6 +115,17 @@ internal sealed class DeckLink
     private int zoneRevision;
     internal bool ZoneRejected { get; private set; }
     internal DeckReport? Confirmed { get; private set; }
+    internal bool ExtendedDevice { get; private set; }
+
+    internal int[]? ObservePacket(byte[]? body, ReadOnlySpan<byte> input)
+    {
+        var report = body == null ? null : DeckReport.Parse(input);
+        ExtendedDevice |= report != null || (body != null && input.Length > 11 && input[11] == 0x4B);
+        Observe(report);
+        // Never reinterpret a damaged extension as legacy motion.
+        if (ExtendedDevice && Confirmed == null) return null;
+        return Sc3Device.Positions(Sc3Device.Four, body);
+    }
 
     internal void Observe(DeckReport? report)
     {
@@ -187,6 +198,7 @@ internal sealed partial class Sc3Device
 {
     private readonly DeckLink deck = new();
     internal DeckReport? Extension => deck.Confirmed;
+    internal bool ExtendedDevice => deck.ExtendedDevice;
     internal bool ZoneRejected => deck.ZoneRejected;
     internal int[]? ReadDeck(int indicatorMask, NativeCommand? native = null, int generation = 0, int holdMask = 0,
         byte[]? frame = null, MeterMode mode = MeterMode.Native, byte host = 0, int revision = 0)
@@ -202,7 +214,6 @@ internal sealed partial class Sc3Device
             body = Exchange(Four);
         }
         else body = Query(Four);
-        deck.Observe(body == null ? null : DeckReport.Parse(input));
-        return Positions(Four, body);
+        return deck.ObservePacket(body, input);
     }
 }

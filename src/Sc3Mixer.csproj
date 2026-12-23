@@ -9,7 +9,7 @@
     <AssemblyName>Sc3Mixer</AssemblyName>
     <ApplicationIcon>Sc3Mixer.ico</ApplicationIcon>
     <Product>SC3 Mixer</Product>
-    <Version>1.0.0</Version>
+    <Version>1.0.2</Version>
     <Copyright>Copyright (c) 2026 SC3 Mixer contributors</Copyright>
     <Description>Four-channel Windows volume mixer with optional FIFINE SC3 controls</Description>
     <RootNamespace>Sc3Mixer</RootNamespace>

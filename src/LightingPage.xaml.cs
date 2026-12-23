@@ -7,8 +7,29 @@ using System.Windows.Threading;
 
 namespace Sc3Mixer;
 
+// Only the read-only preview can use these positions during a dropout.
+internal sealed class PreviewPositions
+{
+    private readonly int?[] steps = new int?[4];
+    private int generation;
+    private Link link;
+
+    internal int? this[int physical] => steps[physical];
+
+    internal void Observe(Reading sample)
+    {
+        if (sample.Link is not (Link.Stock or Link.Patched)) return;
+        if (generation != sample.Generation || sample.Link != link) Array.Clear(steps);
+        generation = sample.Generation;
+        link = sample.Link;
+        for (int i = 0; i < steps.Length; i++)
+            if (LightPlayer.FaderPosition(sample, i) is int step) steps[i] = step;
+    }
+}
+
 public partial class LightingPage : UserControl
 {
+    private readonly PreviewPositions positions;
     private Profile profile;
     internal event Action? SaveRequested;
     private readonly LightPlayer preview = new();
@@ -80,9 +101,10 @@ public partial class LightingPage : UserControl
         RefreshStock();
     }
 
-    internal LightingPage(Profile profile, Reading initial)
+    internal LightingPage(Profile profile, Reading initial, PreviewPositions? history = null)
     {
         this.profile = profile;
+        positions = history ?? new();
         foreach (var pad in Enum.GetValues<Pad>())
             if (Binding.Assignable(pad) && profile.Get(pad).Action is Operation.ToggleMute or Operation.ToggleMasterMute)
                 muteBindings |= 1 << (int)pad;
@@ -126,6 +148,7 @@ public partial class LightingPage : UserControl
         Stock.IsChecked = profile.Lighting?.Enabled != true;
         Custom.IsChecked = profile.Lighting?.Enabled == true;
         SetSelection(selected, false);
+        Update(initial);
         timer.Tick += (_, _) => PaintPreview();
         IsVisibleChanged += (_, _) => timer.IsEnabled = IsVisible && IsLoaded;
         Loaded += (_, _) => timer.IsEnabled = IsVisible;
@@ -173,7 +196,8 @@ public partial class LightingPage : UserControl
                 r.Extension?.Meters != null ? "Text.MeterNow" : "Text.MeterUnavailable");
         PreviewDeck.Meter(r.Extension?.Meters, r.Extension?.Routing, r.Extension?.HostLevel > 0);
         PreviewDeck.ShowPanel(r.Extension?.Panel);
-        PreviewDeck.UpdatePositions(profile, r, audio);
+        positions.Observe(r);
+        PreviewDeck.UpdatePositions(profile, r, audio, positions);
         if (rejectionChanged || previous?.Panel?.Rgb != r.Extension?.Panel?.Rgb || previous?.Version != r.Extension?.Version)
             RefreshStock();
     }

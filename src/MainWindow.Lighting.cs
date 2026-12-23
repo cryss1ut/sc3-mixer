@@ -9,6 +9,7 @@ public partial class MainWindow
     private LightPlayer.Still? stillDeck;
     private readonly DispatcherTimer lightTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(40) };
     private LightingPage? lightingEditor;
+    private readonly PreviewPositions previewPositions = new();
     private StockSelection? stockSelection;
     private volatile byte[]? zoneFrame;
     private volatile int zoneRevision;
@@ -18,6 +19,9 @@ public partial class MainWindow
     private int meterOutputPeak;
     private int[] lightLevels = new int[4];
     private bool suspended;
+
+    private bool WantsZones => !suspended && Profile.Mode.SupportsDeck() && Profile.Lighting?.Enabled == true;
+    internal byte[]? CurrentZoneFrame() => zoneFrame;
 
     private void UpdateHostLevel()
     {
@@ -54,13 +58,12 @@ public partial class MainWindow
     private void MeterDemand()
     {
         bool visible = IsVisible && WindowState != WindowState.Minimized;
-        bool stream = !suspended && last.Extension?.Zones == true && Profile.Mode.SupportsDeck() &&
-            Profile.Lighting?.Enabled == true;
+        bool stream = WantsZones && last.Extension?.Zones == true;
         bool host = last.Extension?.HostLevel != null && Profile.Mode.SupportsDeck() && Profile.MeterSource != MeterSource.Device;
         mixer.TrackMeterVolume = host && Profile.MeterFullScale > 0;
         mixer.MeterVisible = visible || host || stream && Profile.Lighting!.Keys.Any(k => k.Effect == LightEffect.Audio);
         lightTimer.IsEnabled = stream || visible;
-        if (!stream) zoneFrame = null;
+        if (!WantsZones || last.Link != Link.Patched || last.Extension is { Zones: false }) zoneFrame = null;
     }
 
     private void ResetLights(bool resume = true)
@@ -98,8 +101,14 @@ public partial class MainWindow
         RenderLights();
     }
 
-    private void RenderLights() =>
-        zoneFrame = RenderLights(Environment.TickCount64, ConsoleDeck.IsVisible && WindowState != WindowState.Minimized);
+    internal void RenderLights()
+    {
+        var frame = RenderLights(Environment.TickCount64, ConsoleDeck.IsVisible && WindowState != WindowState.Minimized);
+        // DeckLink requires two matching reports before sending again. A null
+        // frame at that point would request a switch to the built-in lighting.
+        if (WantsZones && last is { Link: Link.Patched, Extension: null }) return;
+        zoneFrame = frame;
+    }
 
     internal byte[]? RenderLights(long now, bool show)
     {
@@ -132,7 +141,7 @@ public partial class MainWindow
     {
         if (lightingEditor == null)
         {
-            lightingEditor = new LightingPage(Profile, last);
+            lightingEditor = new LightingPage(Profile, last, previewPositions);
             lightingEditor.SaveRequested += SaveLighting;
             lightingEditor.Discard.Click += (_, _) => ResetLightingPage(keepDraft: true, discardSection: true);
             LightingHost.Content = lightingEditor;

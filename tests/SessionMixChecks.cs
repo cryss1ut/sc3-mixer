@@ -119,7 +119,7 @@ internal static class SessionMixChecks
         var reading = new Reading(Link.Patched, [15, 17, 8, 13], "", Extension: hardware);
         int[] peaks = [0, 0, 0, 0];
         int changes = 0;
-        for (long ms = 0; ms < 1800000; ms += HidMonitor.ExtendedPeriodMs)
+        for (long ms = 0; ms < 1800000; ms += ControlCadence.Active)
         {
             if (ms % 1000 == 0)
             {

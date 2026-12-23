@@ -98,11 +98,21 @@ public partial class MainWindow : Window
         tray.BalloonTipClicked += (_, _) => Restore();
         tray.Visible = true;
         var token = stop.Token;
+        var dispatch = new ReadingDispatch(ResetUsbInput, ShowReading);
         _ = Task.Factory.StartNew(() => mixer.Run(token), token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         _ = Task.Factory.StartNew(() => HidMonitor.Run(
-            r => Dispatcher.InvokeAsync(() => ShowReading(r), DispatcherPriority.Normal), token, CurrentIndicators,
-            TakeNative, () => holdMask, () => inspectingUsb, () => zoneFrame, () => meterMode, CurrentHostLevel, () => zoneRevision),
+            r => Dispatcher.InvokeAsync(() => dispatch.Receive(r, Environment.TickCount64), DispatcherPriority.Normal), token, CurrentIndicators,
+            TakeNative, () => holdMask, () => inspectingUsb, CurrentZoneFrame, () => meterMode, CurrentHostLevel, () => zoneRevision),
             token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+    }
+
+    private void ResetUsbInput()
+    {
+        movement.Reset();
+        micEdge.Reset();
+        lineEdge.Reset();
+        sync.Reset();
+        mixer.ObserveFaders(null);
     }
 
     internal void Restore()
@@ -166,14 +176,21 @@ public partial class MainWindow : Window
             || reading.Extension?.Version != last.Extension?.Version;
         bool levelsChanged = reading.Extension?.Jacks != last.Extension?.Jacks ||
             !reading.Slots.SequenceEqual(last.Slots);
-        if (switchMode || reading.Generation != last.Generation) zoneFrame = null;
+        bool newDevice = reading.Generation != last.Generation;
+        if (newDevice || reading.Link != Link.Patched) zoneFrame = null;
         last = reading;
-        mixer.ObserveFaders(paused ? null : reading);
+        mixer.ObserveFaders(paused || reading.Link is not (Link.Stock or Link.Patched) ? null : reading);
         ConsoleDeck.Meter(reading.Extension?.Meters, reading.Extension?.Routing, reading.Extension?.HostLevel > 0);
-        if (LightingTab.IsChecked == true) lightingEditor?.Update(reading);
+        if (LightingTab.IsChecked == true && lightingEditor != null) lightingEditor.Update(reading);
+        else previewPositions.Observe(reading);
         UpdateNative(reading);
         AdvanceStock(reading);
-        if (switchMode) { SelectPad(selected); MeterDemand(); }
+        if (switchMode) SelectPad(selected);
+        if (switchMode || newDevice)
+        {
+            MeterDemand();
+            if (reading.Extension?.Zones == true) RenderLights();
+        }
         if (changed) DisplayStatus();
         else if (levelsChanged) RefreshChannels();
         ReadButtons(reading);

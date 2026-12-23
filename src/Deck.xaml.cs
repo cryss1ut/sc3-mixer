@@ -274,7 +274,7 @@ public partial class Deck : UserControl
         }
     }
 
-    internal void UpdatePositions(Profile profile, Reading reading, Snapshot? audio)
+    internal void UpdatePositions(Profile profile, Reading reading, Snapshot? audio, PreviewPositions? preview = null)
     {
         syncing = true;
         var mode = profile.Mode.Resolve(reading.Link);
@@ -282,15 +282,24 @@ public partial class Deck : UserControl
         {
             var c = profile.Channels[channels[i]];
             int raw = mode.Uses(c) ? reading.Slots[c.Slot] : -1;
-            bool locked = profile.LockDeck && raw >= 0;
             var slider = faders[i];
-            bool editable = !locked;
-            if (slider.IsEnabled != editable)
+            if (preview != null && profile.Mode.SupportsDeck() && c.Enabled)
             {
-                slider.IsEnabled = editable;
-                guards[i].Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
+                int? current = LightPlayer.FaderPosition(reading, i);
+                int? step = current ?? preview[i];
+                slider.Opacity = current != null ? 1 : step != null ? .48 : 0;
+                if (step == null)
+                {
+                    guards[i].Visibility = Visibility.Collapsed;
+                    continue;
+                }
+                raw = step.Value;
             }
-            if (raw != positions[i] || locked) manual[i] = false;
+            bool locked = profile.LockDeck && raw >= 0;
+            bool editable = !locked;
+            if (slider.IsEnabled != editable) slider.IsEnabled = editable;
+            guards[i].Visibility = locked && slider.Opacity == 1 ? Visibility.Visible : Visibility.Collapsed;
+            if (raw != positions[i] || locked || preview != null) manual[i] = false;
             positions[i] = raw;
             if (!locked && slider.IsMouseCaptureWithin) continue;
             slider.Value = raw < 0 || manual[i] ? audio?.Strips[channels[i]].Level ?? 0 : raw * c.Limit / 31d;
